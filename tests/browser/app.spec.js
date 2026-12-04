@@ -1,260 +1,260 @@
-import {test, expect} from "@playwright/test";
-import {mkdir} from "node:fs/promises";
+import { test, expect } from "@playwright/test";
+import { mkdir } from "node:fs/promises";
 
 async function openApp(page, path = "/") {
-    await page.goto(path);
-    await expect(page.getByRole("heading", {name: /Make every/})).toBeVisible();
+  await page.goto(path);
+  await expect(page.getByRole("heading", { name: /Make every/ })).toBeVisible();
 }
 
 async function customWorkout(page, name = "Friday strength") {
-    await page.getByRole("button", {name: "Create a custom workout"}).click();
-    await page
-        .getByRole("textbox", {name: "Workout name", exact: true})
-        .fill(name);
-    await page
-        .getByRole("textbox", {name: "Exercise 1 name"})
-        .fill("Bench press");
-    await page
-        .locator('[data-exercise="0"][data-set="0"][data-field="weight"]')
-        .fill("12.4");
-    await page
-        .locator('[data-exercise="0"][data-set="0"][data-field="reps"]')
-        .fill("12");
+  await page.getByRole("button", { name: "Create a custom workout" }).click();
+  await page
+    .getByRole("textbox", { name: "Workout name", exact: true })
+    .fill(name);
+  await page
+    .getByRole("textbox", { name: "Exercise 1 name" })
+    .fill("Bench press");
+  await page
+    .locator('[data-exercise="0"][data-set="0"][data-field="weight"]')
+    .fill("12.4");
+  await page
+    .locator('[data-exercise="0"][data-set="0"][data-field="reps"]')
+    .fill("12");
 }
 
 async function saveWorkout(page) {
-    await page.getByRole("button", {name: "Save workout", exact: true}).click();
-    await expect(
-        page.getByRole("button", {name: "Repeat workout"}),
-    ).toBeVisible();
+  await page.getByRole("button", { name: "Save workout", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Repeat workout" }),
+  ).toBeVisible();
 }
 
 test("phone layout shows real A/B templates without invented history", async ({
-                                                                                  page,
-                                                                              }) => {
-    const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
-    await openApp(page);
-    await expect(
-        page.getByRole("button", {name: /Start Workout A/}),
-    ).toContainText("17 sets");
-    await expect(
-        page.getByRole("button", {name: /Start Workout B/}),
-    ).toContainText("19 sets");
-    await page.getByRole("button", {name: "Target", exact: true}).click();
-    await expect(
-        page.getByRole("button", {name: /Start Workout A/}),
-    ).toContainText("21 sets");
-    await expect(
-        page.getByRole("button", {name: /Start Workout B/}),
-    ).toContainText("25 sets");
-    await page.setViewportSize({width: 320, height: 740});
-    for (const name of ["Today", "History", "Plan", "Settings"]) {
-        await page.getByRole("button", {name, exact: true}).last().click();
-        expect(
-            await page.evaluate(
-                () => document.documentElement.scrollWidth <= innerWidth,
-            ),
-        ).toBe(true);
-    }
-    expect(errors).toEqual([]);
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await openApp(page);
+  await expect(
+    page.getByRole("button", { name: /Start Workout A/ }),
+  ).toContainText("17 sets");
+  await expect(
+    page.getByRole("button", { name: /Start Workout B/ }),
+  ).toContainText("19 sets");
+  await page.getByRole("button", { name: "Target", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: /Start Workout A/ }),
+  ).toContainText("21 sets");
+  await expect(
+    page.getByRole("button", { name: /Start Workout B/ }),
+  ).toContainText("25 sets");
+  await page.setViewportSize({ width: 320, height: 740 });
+  for (const name of ["Today", "History", "Plan", "Settings"]) {
+    await page.getByRole("button", { name, exact: true }).last().click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  expect(errors).toEqual([]);
 });
 test("saves all requested fields and decimal weights across reload", async ({
-                                                                                page,
-                                                                            }) => {
-    await openApp(page);
-    await customWorkout(page);
-    const today = await page.evaluate(() => {
-        const date = new Date();
-        return [
-            date.getFullYear(),
-            String(date.getMonth() + 1).padStart(2, "0"),
-            String(date.getDate()).padStart(2, "0"),
-        ].join("-");
-    });
-    await expect(page.locator('[name="workout-date"]')).toHaveValue(today);
-    await page.getByRole("button", {name: "Add set", exact: true}).click();
-    await expect(
-        page.locator('[data-exercise="0"][data-set="1"][data-field="weight"]'),
-    ).toHaveValue("12.4");
-    await page
-        .locator('[data-exercise="0"][data-set="1"][data-field="reps"]')
-        .fill("10");
-    await page.getByRole("button", {name: "Add exercise", exact: true}).click();
-    await page
-        .getByRole("textbox", {name: "Exercise 2 name"})
-        .fill("Goblet squat");
-    await page
-        .locator('[data-exercise="1"][data-set="0"][data-field="weight"]')
-        .fill("16");
-    await page
-        .locator('[data-exercise="1"][data-set="0"][data-field="reps"]')
-        .fill("15");
-    await page
-        .getByRole("textbox", {name: "Workout notes"})
-        .fill("Warm-up: walk 5 min\nCooldown: stretch\nHIIT: one A round");
-    await page.getByText("Notes & details", {exact: false}).first().click();
-    await page
-        .getByRole("textbox", {name: "Exercise comment"})
-        .first()
-        .fill("Controlled lowering");
-    await saveWorkout(page);
-    await expect(
-        page.getByText("Controlled lowering", {exact: true}),
-    ).toBeVisible();
-    await expect(page.locator(".saved-exercise")).toHaveCount(2);
-    await expect(
-        page.getByText("12.4 kg", {exact: true}).first(),
-    ).toBeVisible();
-    await page.reload();
-    await expect(page.getByRole("heading", {name: /Make every/})).toBeVisible();
-    await page.getByRole("button", {name: /Friday strength/}).click();
-    await expect(page.getByText(/Warm-up: walk 5 min/)).toBeVisible();
-    await expect(
-        page.getByText("Controlled lowering", {exact: true}),
-    ).toBeVisible();
+  page,
+}) => {
+  await openApp(page);
+  await customWorkout(page);
+  const today = await page.evaluate(() => {
+    const date = new Date();
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0"),
+    ].join("-");
+  });
+  await expect(page.locator('[name="workout-date"]')).toHaveValue(today);
+  await page.getByRole("button", { name: "Add set", exact: true }).click();
+  await expect(
+    page.locator('[data-exercise="0"][data-set="1"][data-field="weight"]'),
+  ).toHaveValue("12.4");
+  await page
+    .locator('[data-exercise="0"][data-set="1"][data-field="reps"]')
+    .fill("10");
+  await page.getByRole("button", { name: "Add exercise", exact: true }).click();
+  await page
+    .getByRole("textbox", { name: "Exercise 2 name" })
+    .fill("Goblet squat");
+  await page
+    .locator('[data-exercise="1"][data-set="0"][data-field="weight"]')
+    .fill("16");
+  await page
+    .locator('[data-exercise="1"][data-set="0"][data-field="reps"]')
+    .fill("15");
+  await page
+    .getByRole("textbox", { name: "Workout notes" })
+    .fill("Warm-up: walk 5 min\nCooldown: stretch\nHIIT: one A round");
+  await page.getByText("Notes & details", { exact: false }).first().click();
+  await page
+    .getByRole("textbox", { name: "Exercise comment" })
+    .first()
+    .fill("Controlled lowering");
+  await saveWorkout(page);
+  await expect(
+    page.getByText("Controlled lowering", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".saved-exercise")).toHaveCount(2);
+  await expect(
+    page.getByText("12.4 kg", { exact: true }).first(),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /Make every/ })).toBeVisible();
+  await page.getByRole("button", { name: /Friday strength/ }).click();
+  await expect(page.getByText(/Warm-up: walk 5 min/)).toBeVisible();
+  await expect(
+    page.getByText("Controlled lowering", { exact: true }),
+  ).toBeVisible();
 });
 test("recovers drafts and saves only completed planned sets", async ({
-                                                                         page,
-                                                                     }) => {
-    await openApp(page);
-    await page.getByRole("button", {name: /Start Workout A/}).click();
-    await page.getByRole("button", {name: "Save workout", exact: true}).click();
-    await expect(page.getByRole("alert")).toContainText("Log at least one set");
-    await page
-        .locator('[data-exercise="0"][data-set="0"][data-field="reps"]')
-        .fill("15");
-    await expect(page.locator("#draft-status")).toHaveText(
-        "Draft saved on this device",
-    );
-    await page.reload();
-    await page.getByRole("button", {name: /Continue Workout A/}).click();
-    await expect(
-        page.locator('[data-exercise="0"][data-set="0"][data-field="reps"]'),
-    ).toHaveValue("15");
-    await saveWorkout(page);
-    await expect(
-        page.getByText("1 exercises · 1 working sets · Intro phase", {
-            exact: true,
-        }),
-    ).toBeVisible();
-    await expect(page.locator(".saved-exercise")).toHaveCount(1);
+  page,
+}) => {
+  await openApp(page);
+  await page.getByRole("button", { name: /Start Workout A/ }).click();
+  await page.getByRole("button", { name: "Save workout", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Log at least one set");
+  await page
+    .locator('[data-exercise="0"][data-set="0"][data-field="reps"]')
+    .fill("15");
+  await expect(page.locator("#draft-status")).toHaveText(
+    "Draft saved on this device",
+  );
+  await page.reload();
+  await page.getByRole("button", { name: /Continue Workout A/ }).click();
+  await expect(
+    page.locator('[data-exercise="0"][data-set="0"][data-field="reps"]'),
+  ).toHaveValue("15");
+  await saveWorkout(page);
+  await expect(
+    page.getByText("1 exercises · 1 working sets · Intro phase", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.locator(".saved-exercise")).toHaveCount(1);
 });
 test("logs unilateral reps, RIR and actual rest, and repeats without fabricating results", async ({
-                                                                                                      page,
-                                                                                                  }) => {
-    await openApp(page);
-    await customWorkout(page, "Unilateral session");
-    await page.getByText("Notes & details", {exact: false}).click();
-    await page.getByLabel("Log left and right reps separately").check();
-    await page
-        .locator('[data-exercise="0"][data-set="0"][data-field="rightReps"]')
-        .fill("10");
-    await page.getByLabel("Last-set RIR").fill("2");
-    await page.getByLabel("Actual rest (sec)").fill("150");
-    await saveWorkout(page);
-    await expect(
-        page.getByText("12 L / 10 R reps", {exact: true}),
-    ).toBeVisible();
-    await expect(
-        page.getByText("Last-set RIR: 2 · Rest: 150 sec", {exact: true}),
-    ).toBeVisible();
-    await page.getByRole("button", {name: "Repeat workout"}).click();
-    await expect(
-        page.locator('[data-exercise="0"][data-set="0"][data-field="reps"]'),
-    ).toHaveValue("");
-    await expect(
-        page.locator('[data-exercise="0"][data-set="0"][data-field="weight"]'),
-    ).toHaveValue("12.4");
-    await expect(page.getByText(/Last time/)).toContainText("12/10 × 12.4 kg");
+  page,
+}) => {
+  await openApp(page);
+  await customWorkout(page, "Unilateral session");
+  await page.getByText("Notes & details", { exact: false }).click();
+  await page.getByLabel("Log left and right reps separately").check();
+  await page
+    .locator('[data-exercise="0"][data-set="0"][data-field="rightReps"]')
+    .fill("10");
+  await page.getByLabel("Last-set RIR").fill("2");
+  await page.getByLabel("Actual rest (sec)").fill("150");
+  await saveWorkout(page);
+  await expect(
+    page.getByText("12 L / 10 R reps", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Last-set RIR: 2 · Rest: 150 sec", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Repeat workout" }).click();
+  await expect(
+    page.locator('[data-exercise="0"][data-set="0"][data-field="reps"]'),
+  ).toHaveValue("");
+  await expect(
+    page.locator('[data-exercise="0"][data-set="0"][data-field="weight"]'),
+  ).toHaveValue("12.4");
+  await expect(page.getByText(/Last time/)).toContainText("12/10 × 12.4 kg");
 });
-test("edits, finds and deletes a saved workout", async ({page}) => {
-    await openApp(page);
-    await customWorkout(page);
-    await saveWorkout(page);
-    await page.getByRole("button", {name: "Edit", exact: true}).click();
-    await page
-        .getByRole("textbox", {name: "Workout name", exact: true})
-        .fill("Saturday strength");
-    await page
-        .locator('[data-exercise="0"][data-set="0"][data-field="reps"]')
-        .fill("13");
-    await saveWorkout(page);
-    await page
-        .getByRole("button", {name: "History", exact: true})
-        .last()
-        .click();
-    await page.getByRole("searchbox").fill("bench");
-    await expect(page.locator(".workout-row")).toHaveCount(1);
-    await page.getByRole("button", {name: /Saturday strength/}).click();
-    await expect(page.getByText("13 reps", {exact: true})).toBeVisible();
-    await page.getByRole("button", {name: "Delete workout"}).click();
-    await page.getByRole("button", {name: "Delete", exact: true}).click();
-    await expect(page.locator(".workout-row")).toHaveCount(0);
+test("edits, finds and deletes a saved workout", async ({ page }) => {
+  await openApp(page);
+  await customWorkout(page);
+  await saveWorkout(page);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page
+    .getByRole("textbox", { name: "Workout name", exact: true })
+    .fill("Saturday strength");
+  await page
+    .locator('[data-exercise="0"][data-set="0"][data-field="reps"]')
+    .fill("13");
+  await saveWorkout(page);
+  await page
+    .getByRole("button", { name: "History", exact: true })
+    .last()
+    .click();
+  await page.getByRole("searchbox").fill("bench");
+  await expect(page.locator(".workout-row")).toHaveCount(1);
+  await page.getByRole("button", { name: /Saturday strength/ }).click();
+  await expect(page.getByText("13 reps", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Delete workout" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.locator(".workout-row")).toHaveCount(0);
 });
 test("exports, restores and validates backups without executing comment HTML", async ({
-                                                                                          page,
-                                                                                      }) => {
-    await openApp(page);
-    await customWorkout(page);
-    await page
-        .getByRole("textbox", {name: "Workout notes"})
-        .fill('<img src=x onerror="window.hacked=true">');
-    await saveWorkout(page);
-    await expect(page.locator(".saved-notes img")).toHaveCount(0);
-    await page.getByRole("button", {name: "Settings", exact: true}).click();
-    const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", {name: "Export JSON"}).click();
-    const download = await downloadPromise;
-    await page.getByRole("button", {name: "History", exact: true}).click();
-    await page.getByRole("button", {name: /Friday strength/}).click();
-    await page.getByRole("button", {name: "Delete workout"}).click();
-    await page.getByRole("button", {name: "Delete", exact: true}).click();
-    await page.getByRole("button", {name: "Settings", exact: true}).click();
-    await page.locator("#import-file").setInputFiles(await download.path());
-    await page.getByRole("button", {name: "Import", exact: true}).click();
-    await expect(
-        page.getByText("1 saved workout in device storage.", {exact: false}),
-    ).toBeVisible();
-    await page.locator("#import-file").setInputFiles({
-        name: "bad.json",
-        mimeType: "application/json",
-        buffer: Buffer.from('{"workouts":[]}'),
-    });
-    await expect(page.locator("#toast")).toContainText("Ember JSON backup");
-    expect(await page.evaluate(() => window.hacked)).toBeUndefined();
+  page,
+}) => {
+  await openApp(page);
+  await customWorkout(page);
+  await page
+    .getByRole("textbox", { name: "Workout notes" })
+    .fill('<img src=x onerror="window.hacked=true">');
+  await saveWorkout(page);
+  await expect(page.locator(".saved-notes img")).toHaveCount(0);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export JSON" }).click();
+  const download = await downloadPromise;
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  await page.getByRole("button", { name: /Friday strength/ }).click();
+  await page.getByRole("button", { name: "Delete workout" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.locator("#import-file").setInputFiles(await download.path());
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(
+    page.getByText("1 saved workout in device storage.", { exact: false }),
+  ).toBeVisible();
+  await page.locator("#import-file").setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"workouts":[]}'),
+  });
+  await expect(page.locator("#toast")).toContainText("Ember JSON backup");
+  expect(await page.evaluate(() => window.hacked)).toBeUndefined();
 });
 test("repository-path installation reloads offline and retains newly logged workouts", async ({
-                                                                                                  page,
-                                                                                                  context,
-                                                                                              }) => {
-    await openApp(page, "/ember/");
-    await page.evaluate(async () => {
-        await navigator.serviceWorker.ready;
-        if (!navigator.serviceWorker.controller)
-            await new Promise((resolve) =>
-                navigator.serviceWorker.addEventListener("controllerchange", resolve, {
-                    once: true,
-                }),
-            );
-    });
-    await context.setOffline(true);
-    await page.reload();
-    await expect(page.getByRole("heading", {name: /Make every/})).toBeVisible();
-    await customWorkout(page, "Offline strength");
-    await saveWorkout(page);
-    await page.reload();
-    await page.getByRole("button", {name: /Offline strength/}).click();
-    await expect(page.getByText("12.4 kg", {exact: true})).toBeVisible();
-    await context.setOffline(false);
+  page,
+  context,
+}) => {
+  await openApp(page, "/ember/");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller)
+      await new Promise((resolve) =>
+        navigator.serviceWorker.addEventListener("controllerchange", resolve, {
+          once: true,
+        }),
+      );
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /Make every/ })).toBeVisible();
+  await customWorkout(page, "Offline strength");
+  await saveWorkout(page);
+  await page.reload();
+  await page.getByRole("button", { name: /Offline strength/ }).click();
+  await expect(page.getByText("12.4 kg", { exact: true })).toBeVisible();
+  await context.setOffline(false);
 });
-test("captures the phone and desktop previews", async ({page}) => {
-    await openApp(page);
-    await mkdir("docs", {recursive: true});
-    await page.screenshot({path: "docs/phone-preview.png", fullPage: true});
-    await page.getByRole("button", {name: /Start Workout A/}).click();
-    await page.screenshot({path: "docs/workout-preview.png", fullPage: true});
-    await page.getByRole("button", {name: "Today", exact: true}).click();
-    await page.setViewportSize({width: 1366, height: 1000});
-    await page.screenshot({path: "docs/desktop-preview.png", fullPage: true});
+test("captures the phone and desktop previews", async ({ page }) => {
+  await openApp(page);
+  await mkdir("docs", { recursive: true });
+  await page.screenshot({ path: "docs/phone-preview.png", fullPage: true });
+  await page.getByRole("button", { name: /Start Workout A/ }).click();
+  await page.screenshot({ path: "docs/workout-preview.png", fullPage: true });
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.setViewportSize({ width: 1366, height: 1000 });
+  await page.screenshot({ path: "docs/desktop-preview.png", fullPage: true });
 });

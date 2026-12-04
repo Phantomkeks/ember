@@ -1,5 +1,5 @@
-import {createClient} from "@supabase/supabase-js";
-import {records, acknowledge, mergeRemote} from "./storage.js";
+import { createClient } from "@supabase/supabase-js";
+import { records, acknowledge, mergeRemote } from "./storage.js";
 
 export function validateConfig(url, key) {
   let parsed;
@@ -9,19 +9,19 @@ export function validateConfig(url, key) {
     throw new Error("Enter your Supabase project URL, including https://.");
   }
   if (
-      parsed.protocol !== "https:" &&
-      !(
-          parsed.protocol === "http:" &&
-          ["localhost", "127.0.0.1"].includes(parsed.hostname)
-      )
+    parsed.protocol !== "https:" &&
+    !(
+      parsed.protocol === "http:" &&
+      ["localhost", "127.0.0.1"].includes(parsed.hostname)
+    )
   )
     throw new Error("Your Supabase URL must use HTTPS.");
   if (
-      parsed.pathname !== "/" ||
-      parsed.search ||
-      parsed.hash ||
-      parsed.username ||
-      parsed.password
+    parsed.pathname !== "/" ||
+    parsed.search ||
+    parsed.hash ||
+    parsed.username ||
+    parsed.password
   )
     throw new Error("Use the project URL without a path or query.");
   if (key.startsWith("sb_secret_"))
@@ -29,7 +29,7 @@ export function validateConfig(url, key) {
   if (key.startsWith("eyJ")) {
     try {
       const payload = JSON.parse(
-          atob(key.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")),
+        atob(key.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")),
       );
       if (payload.role !== "anon") throw new Error();
     } catch {
@@ -37,7 +37,7 @@ export function validateConfig(url, key) {
     }
   } else if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))
     throw new Error("Enter a Supabase publishable key or public anon key.");
-  return {url: parsed.origin, key};
+  return { url: parsed.origin, key };
 }
 
 export function makeClient(config) {
@@ -61,26 +61,26 @@ export async function synchronize(client, scope, userId) {
     let result;
     if (row.deleted)
       result = await client
-          .from("workouts")
-          .delete()
-          .eq("id", row.id)
-          .eq("user_id", userId);
+        .from("workouts")
+        .delete()
+        .eq("id", row.id)
+        .eq("user_id", userId);
     else {
       const item = row.payload;
       result = await client.from("workouts").upsert(
-          {
-            id: item.id,
-            user_id: userId,
-            name: item.name,
-            workout_date: item.workout_date,
-            comment: item.comment,
-            template: item.template,
-            phase: item.phase,
-            exercises: item.exercises,
-            created_at: item.created_at,
-            updated_at: item.updated_at,
-          },
-          {onConflict: "id"},
+        {
+          id: item.id,
+          user_id: userId,
+          name: item.name,
+          workout_date: item.workout_date,
+          comment: item.comment,
+          template: item.template,
+          phase: item.phase,
+          exercises: item.exercises,
+          created_at: item.created_at,
+          updated_at: item.updated_at,
+        },
+        { onConflict: "id" },
       );
     }
     if (result.error) throw result.error;
@@ -88,12 +88,12 @@ export async function synchronize(client, scope, userId) {
   }
   const payloads = [];
   for (let offset = 0; ; offset += 1000) {
-    const {data, error} = await client
-        .from("workouts")
-        .select("*")
-        .eq("user_id", userId)
-        .order("id")
-        .range(offset, offset + 999);
+    const { data, error } = await client
+      .from("workouts")
+      .select("*")
+      .eq("user_id", userId)
+      .order("id")
+      .range(offset, offset + 999);
     if (error) throw error;
     payloads.push(...data);
     if (data.length < 1000) break;
