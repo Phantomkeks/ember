@@ -52,7 +52,9 @@ live database are not included in the repository.
 
 1. Put this project in a GitHub repository using a `main` branch. Commit the lockfile, and exclude `.env` and
    `node_modules`.
-2. In the repository’s **Settings → Pages**, select **GitHub Actions** as the source.
+2. In the repository’s **Settings → Pages → Build and deployment**, select **GitHub Actions** as the source. The
+   deployment workflow is included in [.github/workflows/deploy.yml](.github/workflows/deploy.yml); make sure it is
+   committed and pushed to GitHub.
 3. Optional: add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as repository **Actions variables** to
    preconfigure your public connection. Otherwise connect from Ember’s Settings on each device.
 4. Push to `main`, or run **Deploy Ember to GitHub Pages** under Actions. The workflow runs unit tests, builds, and
@@ -62,6 +64,12 @@ live database are not included in the repository.
 
 The build uses relative asset URLs and a service worker scoped to the repository directory, so it supports both a GitHub
 Pages project site and a custom domain. No server-side routing is needed.
+
+If the published page is blank and the browser reports a 404 for `/src/main.js` or `manifest.webmanifest`, GitHub Pages
+is serving the unbuilt source files. Vite must build the site first. Select **GitHub Actions** as the Pages source,
+then open **Actions → Deploy Ember to GitHub Pages → Run workflow** and select `main`. Wait for both the build and
+deployment jobs to succeed, then reload the published URL. The workflow publishes `dist/`, which contains the compiled
+JavaScript and the files from `public/`.
 
 ## How saving works
 
