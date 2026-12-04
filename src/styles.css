@@ -741,6 +741,20 @@ input[type='number'] {
     -moz-appearance: textfield;
 }
 
+/* Keep native date controls within their field, including on iOS. */
+input[type='date'] {
+    display: block;
+    max-width: 100%;
+    min-height: 50px;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+input[type='date']::-webkit-date-and-time-value {
+    min-width: 0;
+    text-align: left;
+}
+
 input::-webkit-inner-spin-button, input::-webkit-outer-spin-button {
     -webkit-appearance: none;
     margin: 0;
@@ -785,9 +799,13 @@ input[type='checkbox'] {
 
 .basics-grid {
     display: grid;
-    grid-template-columns: 1.2fr 1fr;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     gap: 16px;
     margin-bottom: 21px;
+}
+
+.basics-grid > label {
+    min-width: 0;
 }
 
 .exercise-section-heading {
@@ -1652,7 +1670,7 @@ dialog p {
     }
 
     .basics-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 18px;
     }
 
