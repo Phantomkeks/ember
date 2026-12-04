@@ -1,5 +1,5 @@
-import {test} from 'node:test';
-import assert from 'node:assert/strict';
+import {test} from "node:test";
+import assert from "node:assert/strict";
 import {
     PLANS,
     PLATES,
@@ -9,115 +9,169 @@ import {
     prepareWorkout,
     setCount,
     previousExercise,
-    validateBackup
-} from '../src/data.js';
-import {validateConfig, accountScope} from '../src/cloud.js';
+    validateBackup,
+} from "../src/data.js";
+import {validateConfig, accountScope} from "../src/cloud.js";
 
 function loggedWorkout() {
     const draft = newWorkout();
-    draft.name = 'Strength';
-    draft.exercises[0].name = 'Bench press';
-    draft.exercises[0].sets[0].reps = '12';
-    draft.exercises[0].sets[0].weight = '12.4';
+    draft.name = "Strength";
+    draft.exercises[0].name = "Bench press";
+    draft.exercises[0].sets[0].reps = "12";
+    draft.exercises[0].sets[0].weight = "12.4";
     return prepareWorkout(draft);
 }
 
-test('A/B templates preserve introductory and target totals and start without recorded reps', () => {
-    for (const [key, expected] of [['A', [17, 21]], ['B', [19, 25]]]) {
-        for (const [i, phase] of ['intro', 'target'].entries()) {
+test("A/B templates preserve introductory and target totals and start without recorded reps", () => {
+    for (const [key, expected] of [
+        ["A", [17, 21]],
+        ["B", [19, 25]],
+    ]) {
+        for (const [i, phase] of ["intro", "target"].entries()) {
             const draft = newWorkout(key, phase);
-            assert.equal(draft.exercises.reduce((n, item) => n + item.sets.length, 0), expected[i]);
+            assert.equal(
+                draft.exercises.reduce((n, item) => n + item.sets.length, 0),
+                expected[i],
+            );
             assert.equal(setCount(draft), 0);
             assert.equal(draft.exercises.length, PLANS[key].exercises.length);
         }
     }
 });
-test('date defaults use the local calendar date and invalid dates are rejected', () => {
-    assert.equal(localDate(new Date(2026, 10, 27, 0, 15)), '2026-11-27');
+test("date defaults use the local calendar date and invalid dates are rejected", () => {
+    assert.equal(localDate(new Date(2026, 10, 27, 0, 15)), "2026-11-27");
     assert.equal(newWorkout().workout_date, localDate());
-    assert.equal(validDate('2026-02-30'), false);
-    assert.equal(validDate('2026-13-01'), false);
-    assert.equal(validDate('2028-02-29'), true);
+    assert.equal(validDate("2026-02-30"), false);
+    assert.equal(validDate("2026-13-01"), false);
+    assert.equal(validDate("2028-02-29"), true);
 });
-test('saving requires actual reps, omits unfilled planned sets, and preserves fractional weights', () => {
-    const draft = newWorkout('A');
+test("saving requires actual reps, omits unfilled planned sets, and preserves fractional weights", () => {
+    const draft = newWorkout("A");
     assert.throws(() => prepareWorkout(draft), /at least one set/);
-    draft.exercises[1].sets[0].reps = '12';
+    draft.exercises[1].sets[0].reps = "12";
     const result = prepareWorkout(draft);
     assert.equal(result.exercises.length, 1);
     assert.equal(setCount(result), 1);
     assert.equal(result.exercises[0].sets[0].weight, 12.4);
     assert.equal(setCount(draft), 1);
 });
-test('unilateral sets require both sides and preserve bodyweight as zero', () => {
-    const draft = newWorkout('A');
-    const item = draft.exercises.find(item => item.name === 'Dead bug');
-    item.sets[0].reps = '8';
+test("unilateral sets require both sides and preserve bodyweight as zero", () => {
+    const draft = newWorkout("A");
+    const item = draft.exercises.find((item) => item.name === "Dead bug");
+    item.sets[0].reps = "8";
     assert.throws(() => prepareWorkout(draft), /right side/);
-    item.sets[0].rightReps = '7';
-    item.rir = '0';
-    item.rest = '90';
+    item.sets[0].rightReps = "7";
+    item.rir = "0";
+    item.rest = "90";
     const result = prepareWorkout(draft).exercises[0];
     assert.equal(result.sets[0].weight, 0);
     assert.equal(result.sets[0].rightReps, 7);
     assert.equal(result.rir, 0);
     assert.equal(result.rest, 90);
 });
-test('invalid reps, missing weights and invalid RIR are rejected', () => {
+test("invalid reps, missing weights and invalid RIR are rejected", () => {
     const draft = loggedWorkout();
-    draft.exercises[0].sets[0].reps = '12.5';
+    draft.exercises[0].sets[0].reps = "12.5";
     assert.throws(() => prepareWorkout(draft), /whole reps/);
-    draft.exercises[0].sets[0].reps = '12';
-    draft.exercises[0].sets[0].weight = '';
+    draft.exercises[0].sets[0].reps = "12";
+    draft.exercises[0].sets[0].weight = "";
     assert.throws(() => prepareWorkout(draft), /weight/);
     draft.exercises[0].sets[0].weight = 12.4;
-    draft.exercises[0].rir = '11';
+    draft.exercises[0].rir = "11";
     assert.throws(() => prepareWorkout(draft), /RIR/);
 });
-test('previous exercise uses workout date, matches the name, and excludes the edited session', () => {
-    const old = loggedWorkout(), recent = loggedWorkout();
-    old.workout_date = '2026-11-09';
-    recent.workout_date = '2026-11-11';
+test("previous exercise uses workout date, matches the name, and excludes the edited session", () => {
+    const old = loggedWorkout(),
+        recent = loggedWorkout();
+    old.workout_date = "2026-11-09";
+    recent.workout_date = "2026-11-11";
     old.exercises[0].sets[0].reps = 10;
-    assert.equal(previousExercise([old, recent], ' BENCH PRESS ', recent.id).sets[0].reps, 10);
+    assert.equal(
+        previousExercise([old, recent], " BENCH PRESS ", recent.id).sets[0].reps,
+        10,
+    );
 });
-test('backup roundtrip preserves workout/exercise notes and rep values', () => {
+test("backup roundtrip preserves workout/exercise notes and rep values", () => {
     const workout = loggedWorkout();
-    workout.comment = 'Warm-up + HIIT';
-    workout.exercises[0].comment = 'Controlled lowering';
-    const restored = validateBackup(JSON.parse(JSON.stringify({
-        format: 'ember-workouts',
+    workout.comment = "Warm-up + HIIT";
+    workout.exercises[0].comment = "Controlled lowering";
+    const restored = validateBackup(
+        JSON.parse(
+            JSON.stringify({
+                format: "ember-workouts",
         version: 1,
-        workouts: [workout]
-    })));
+                workouts: [workout],
+            }),
+        ),
+    );
     assert.equal(restored[0].comment, workout.comment);
     assert.equal(restored[0].exercises[0].comment, workout.exercises[0].comment);
     assert.equal(restored[0].exercises[0].sets[0].weight, 12.4);
 });
-test('malformed backups, duplicate IDs and negative values are rejected', () => {
+test("malformed backups, duplicate IDs and negative values are rejected", () => {
     const workout = loggedWorkout();
     assert.throws(() => validateBackup({workouts: [workout]}), /backup/);
-    assert.throws(() => validateBackup({
-        format: 'ember-workouts',
+    assert.throws(
+        () =>
+            validateBackup({
+                format: "ember-workouts",
         version: 1,
-        workouts: [workout, workout]
-    }), /duplicate/);
+                workouts: [workout, workout],
+            }),
+        /duplicate/,
+    );
     workout.exercises[0].sets[0].weight = -1;
-    assert.throws(() => validateBackup({format: 'ember-workouts', version: 1, workouts: [workout]}), /weight/);
+    assert.throws(
+        () =>
+            validateBackup({
+                format: "ember-workouts",
+                version: 1,
+                workouts: [workout],
+            }),
+        /weight/,
+    );
 });
-test('plate combinations fit the shared inventory and include the handle weight', () => {
+test("plate combinations fit the shared inventory and include the handle weight", () => {
     for (const [weight, plates] of PLATES) {
-        const loads = plates === 'No plates' ? [] : plates.split(' + ').map(Number);
-        assert.ok(Math.abs(2.4 + 2 * loads.reduce((a, b) => a + b, 0) - weight) < .0001);
-        for (const [plate, available] of [[1.25, 4], [2.5, 4], [5, 8]]) assert.ok(loads.filter(value => value === plate).length * 4 <= available);
+        const loads = plates === "No plates" ? [] : plates.split(" + ").map(Number);
+        assert.ok(
+            Math.abs(2.4 + 2 * loads.reduce((a, b) => a + b, 0) - weight) < 0.0001,
+        );
+        for (const [plate, available] of [
+            [1.25, 4],
+            [2.5, 4],
+            [5, 8],
+        ])
+            assert.ok(
+                loads.filter((value) => value === plate).length * 4 <= available,
+            );
     }
 });
-test('frontend connection rejects secret keys and scopes accounts by project and user', () => {
-    assert.throws(() => validateConfig('https://example.supabase.co', 'sb_secret_example'), /never a secret/);
-    assert.throws(() => validateConfig('https://example.supabase.co', 'eyJ.test'), /public anon/);
-    assert.throws(() => validateConfig('http://example.supabase.co', 'sb_publishable_example'), /HTTPS/);
-    const config = validateConfig('https://example.supabase.co/', 'sb_publishable_example');
-    assert.equal(accountScope(config, null), 'device');
-    assert.notEqual(accountScope(config, {id: 'A'}), accountScope(config, {id: 'B'}));
-    assert.notEqual(accountScope(config, {id: 'A'}), accountScope({url: 'https://another.supabase.co'}, {id: 'A'}));
+test("frontend connection rejects secret keys and scopes accounts by project and user", () => {
+    assert.throws(
+        () => validateConfig("https://example.supabase.co", "sb_secret_example"),
+        /never a secret/,
+    );
+    assert.throws(
+        () => validateConfig("https://example.supabase.co", "eyJ.test"),
+        /public anon/,
+    );
+    assert.throws(
+        () =>
+            validateConfig("http://example.supabase.co", "sb_publishable_example"),
+        /HTTPS/,
+    );
+    const config = validateConfig(
+        "https://example.supabase.co/",
+        "sb_publishable_example",
+    );
+    assert.equal(accountScope(config, null), "device");
+    assert.notEqual(
+        accountScope(config, {id: "A"}),
+        accountScope(config, {id: "B"}),
+    );
+    assert.notEqual(
+        accountScope(config, {id: "A"}),
+        accountScope({url: "https://another.supabase.co"}, {id: "A"}),
+    );
 });

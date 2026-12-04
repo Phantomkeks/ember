@@ -8,13 +8,15 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test tests/data.test.js",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "prettier": "prettier \"**/*.{js,json,md,yml,yaml,html,xhtml}\" --write --log-level error"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0"
+    "@supabase/supabase-js": "2.120.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.56.1",
-    "vite": "^8.4.0"
+    "@playwright/test": "1.56.1",
+    "prettier": "3.10.2",
+    "vite": "8.4.0"
   }
 }
