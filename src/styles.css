@@ -80,8 +80,9 @@ h3 {
 .app-header {
     max-width: 1080px;
     margin: 0 auto;
-    height: 106px;
-    padding: 24px 36px;
+    /* The translucent iOS status bar overlays the top of the PWA viewport. */
+    height: calc(106px + env(safe-area-inset-top, 0px));
+    padding: calc(24px + env(safe-area-inset-top, 0px)) 36px 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1586,8 +1587,8 @@ dialog p {
 
 @media (max-width: 740px) {
     .app-header {
-        height: 87px;
-        padding: 20px 22px;
+        height: calc(87px + env(safe-area-inset-top, 0px));
+        padding: calc(20px + env(safe-area-inset-top, 0px)) 22px 20px;
     }
 
     .main {
