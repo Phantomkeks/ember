@@ -680,7 +680,7 @@ h1 {
     width: 19px;
 }
 
-.search-box input {
+.search-box input[type='search'] {
     padding-left: 42px;
     margin: 0;
 }
