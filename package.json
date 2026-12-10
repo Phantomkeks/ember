@@ -11,6 +11,9 @@
     "test:e2e": "playwright test",
     "prettier": "prettier \"**/*.{js,json,md,yml,yaml,html,xhtml}\" --write --log-level error"
   },
+  "engines": {
+    "node": "^24.0.0"
+  },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0"
   },

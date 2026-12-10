@@ -1,20 +1,13 @@
-# Ember — workout journal
+# Ember
 
-A workout PWA with A/B templates, reps and weights, notes, searchable history, and JSON backups.
-Workouts save in your browser; Supabase adds optional account sign-in and cloud sync.
-Blank sets are not recorded. Weights are per dumbbell unless stated otherwise; use 0 kg for bodyweight.
+A workout journal as PWA. Workouts are saved in your browser or in Supabase via optional cloud sync.
 
 ## Run locally
-
-Use Node.js 24, or 22.12+.
 
 ```sh
 npm ci
 npm run dev
 ```
-
-Open Vite’s localhost URL. For offline testing, run `npm run build`, then `npm run preview`.
-Use the published HTTPS site for testing or installing the PWA on your phone.
 
 ## Deploy to GitHub Pages
 
@@ -23,9 +16,6 @@ Use the published HTTPS site for testing or installing the PWA on your phone.
    The [deployment workflow](.github/workflows/deploy.yml) runs unit tests, builds, and publishes `dist/`. Wait for it to succeed.
 3. Open the published URL on your phone. On iPhone, use **Safari → Share → Add to Home Screen**.
    On Android, use the browser’s **Install app / Add to Home screen** option.
-
-A blank page with a `/src/main.js` 404 means Pages is serving unbuilt source. Select **GitHub Actions**
-as the Pages source and rerun the deployment.
 
 ## Connect Supabase (optional)
 
@@ -55,17 +45,4 @@ All `VITE_` values are included in the browser build; local `.env` files are exc
 - Device-only and account journals are separate. Signing out hides that account’s journal.
   Browser storage can be cleared, so export backups for long-term history.
 - **Export JSON** includes saved workouts in the current journal, including pending edits. Import skips IDs already present.
-  Imports accept up to 15 MiB and 10,000 workouts. Each workout supports up to 100 exercises and 100 sets per exercise.
 - If the same workout is edited on multiple devices, the last version uploaded wins.
-
-## Checks
-
-```sh
-npm test
-npm run build
-npx playwright install --with-deps chromium
-npm run test:e2e
-```
-
-The [Check Ember workflow](.github/workflows/check.yml) runs unit tests, builds, and browser regressions on pull requests
-and pushes to `main`. Cloud tests use a mocked Supabase API; database policies and email delivery need live-project verification.
