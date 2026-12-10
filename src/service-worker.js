@@ -36,19 +36,8 @@ self.addEventListener("fetch", (event) => {
   if (event.request.mode === "navigate") {
     event.respondWith(
       fetch(event.request)
-        .then((response) => {
-          if (response.ok) {
-            const clone = response.clone();
-            event.waitUntil(
-              caches
-                .open(CACHE)
-                .then((cache) =>
-                  cache.put(new URL("index.html", BASE).href, clone),
-                ),
-            );
-          }
-          return response;
-        })
+        // Keep cached HTML paired with this worker's precached assets.
+        // A newer build is cached as a complete bundle by its own install event.
         .catch(() => caches.match(new URL("index.html", BASE).href)),
     );
   } else if (ASSETS.includes(url.href)) {

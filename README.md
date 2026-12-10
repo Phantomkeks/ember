@@ -42,7 +42,9 @@ same device).
 7. If you logged workouts before signing in, use **Copy device workouts to this account**. It keeps the originals on the
    device.
 
-You can also copy `.env.example` to `.env` and fill in the two public values before building. Connection settings
+You can also copy [.env.example](.env.example) to `.env` and fill in the project URL and publishable (or legacy anon)
+key before building. Leave both blank to connect through Settings instead. Never put a secret or service_role key
+in a `VITE_` variable: these values are included in the browser build. Local `.env` files are excluded from Git. Connection settings
 entered in the app take precedence over build-time values and are saved only in that browser.
 
 The app is complete without a pre-existing project, but cloud storage needs these setup steps. Supabase credentials or a
@@ -89,6 +91,9 @@ Backups include saved workouts in the current account/device journal, including 
 sign-in credentials and draft sessions. Import validates the backup and skips IDs already in the journal. Exercise
 weights are per dumbbell unless the exercise says otherwise; bodyweight is 0 kg.
 
+Workouts support up to 100 exercises and 100 sets per exercise. The same limits apply when editing, saving,
+and restoring backups, so workouts saved at these limits can be exported and imported.
+
 ## Verification
 
 ```sh
@@ -104,3 +109,7 @@ separation with a mocked Supabase API. A live Supabase project is needed to veri
 email delivery.
 
 To use an existing Chromium installation for tests, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its executable path.
+
+The [Check Ember workflow](.github/workflows/check.yml) runs unit tests, a production build, and browser regressions
+on pull requests (including Dependabot), pushes to `main`, and manual runs. Browser regressions cover interrupted
+PWA updates and backup roundtrips at the workout limits. Preview screenshot generation is excluded from CI.

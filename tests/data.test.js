@@ -10,6 +10,7 @@ import {
   setCount,
   previousExercise,
   validateBackup,
+  WORKOUT_LIMITS,
 } from "../src/data.js";
 import { validateConfig, accountScope } from "../src/cloud.js";
 
@@ -107,6 +108,39 @@ test("backup roundtrip preserves workout/exercise notes and rep values", () => {
   assert.equal(restored[0].comment, workout.comment);
   assert.equal(restored[0].exercises[0].comment, workout.exercises[0].comment);
   assert.equal(restored[0].exercises[0].sets[0].weight, 12.4);
+});
+test("save and backup import share the exercise and set limits", () => {
+  const workout = loggedWorkout();
+  const exercise = workout.exercises[0];
+  exercise.sets = Array.from({ length: WORKOUT_LIMITS.sets }, () => ({
+    ...exercise.sets[0],
+  }));
+  const saved = prepareWorkout(workout);
+  assert.equal(
+    validateBackup({
+      format: "ember-workouts",
+      version: 1,
+      workouts: [saved],
+    })[0].exercises[0].sets.length,
+    WORKOUT_LIMITS.sets,
+  );
+  exercise.sets.push({ ...exercise.sets[0] });
+  assert.throws(() => prepareWorkout(workout), /up to 100 sets/);
+  exercise.sets = [exercise.sets[0]];
+  workout.exercises = Array.from({ length: WORKOUT_LIMITS.exercises }, () =>
+    structuredClone(exercise),
+  );
+  const maximum = prepareWorkout(workout);
+  assert.equal(
+    validateBackup({
+      format: "ember-workouts",
+      version: 1,
+      workouts: [maximum],
+    })[0].exercises.length,
+    WORKOUT_LIMITS.exercises,
+  );
+  workout.exercises.push(structuredClone(exercise));
+  assert.throws(() => prepareWorkout(workout), /up to 100 exercises/);
 });
 test("malformed backups, duplicate IDs and negative values are rejected", () => {
   const workout = loggedWorkout();

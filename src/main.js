@@ -11,6 +11,7 @@ import {
   sortedWorkouts,
   validateBackup,
   uid,
+  WORKOUT_LIMITS,
 } from "./data.js";
 import { records, saveWorkout, getDraft, saveDraft } from "./storage.js";
 import {
@@ -472,6 +473,15 @@ async function handleAction(button) {
     window.scrollTo(0, 0);
   }
   if (action === "add-exercise") {
+    if (state.draft.exercises.length >= WORKOUT_LIMITS.exercises) {
+      toast(
+        "A workout can contain up to " +
+          WORKOUT_LIMITS.exercises +
+          " exercises.",
+        true,
+      );
+      return;
+    }
     state.draft.exercises.push(newExercise());
     await flushDraft();
     render();
@@ -497,6 +507,13 @@ async function handleAction(button) {
   }
   if (action === "add-set") {
     const item = state.draft.exercises[Number(button.dataset.index)];
+    if (item.sets.length >= WORKOUT_LIMITS.sets) {
+      toast(
+        "An exercise can contain up to " + WORKOUT_LIMITS.sets + " sets.",
+        true,
+      );
+      return;
+    }
     item.sets.push({
       id: uid(),
       reps: "",

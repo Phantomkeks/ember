@@ -1,3 +1,5 @@
+export const WORKOUT_LIMITS = Object.freeze({ exercises: 100, sets: 100 });
+
 export const PLATES = [
   [2.4, "No plates"],
   [4.9, "1.25"],
@@ -299,8 +301,16 @@ export function prepareWorkout(draft) {
   if (!draft.name.trim()) throw new Error("Give your workout a name.");
   if (!validDate(draft.workout_date))
     throw new Error("Choose a valid workout date.");
+  if (draft.exercises.length > WORKOUT_LIMITS.exercises)
+    throw new Error(
+      "A workout can contain up to " + WORKOUT_LIMITS.exercises + " exercises.",
+    );
   const exercises = [];
   for (const item of draft.exercises) {
+    if (item.sets.length > WORKOUT_LIMITS.sets)
+      throw new Error(
+        "An exercise can contain up to " + WORKOUT_LIMITS.sets + " sets.",
+      );
     const active = item.sets.filter(
       (set) => set.reps !== "" || set.rightReps !== "",
     );
@@ -407,7 +417,7 @@ export function validateBackup(data) {
       typeof item.comment !== "string" ||
       item.comment.length > 10000 ||
       !Array.isArray(item.exercises) ||
-      item.exercises.length > 100
+      item.exercises.length > WORKOUT_LIMITS.exercises
     )
       throw new Error("The backup contains an invalid workout.");
     for (const exercise of item.exercises) {
@@ -418,7 +428,7 @@ export function validateBackup(data) {
         typeof exercise.comment !== "string" ||
         exercise.comment.length > 10000 ||
         !Array.isArray(exercise.sets) ||
-        exercise.sets.length > 100 ||
+        exercise.sets.length > WORKOUT_LIMITS.sets ||
         typeof exercise.unilateral !== "boolean"
       )
         throw new Error("The backup contains an invalid exercise.");
