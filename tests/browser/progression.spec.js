@@ -115,6 +115,9 @@ test("progression has its own tab and keeps the workout draft intact", async ({
     await card
       .locator('[data-set="' + i + '"][data-field="weight"]')
       .fill("17.4");
+  await card.locator(".exercise-notes > summary").click();
+  await expect(card.getByLabel("Target rep range")).toHaveValue(source.range);
+  await card.getByLabel("Target rep range").fill("6–10");
   await openReport(page);
   await expect(
     page.getByRole("heading", { name: "Progression." }),
@@ -126,6 +129,7 @@ test("progression has its own tab and keeps the workout draft intact", async ({
       '[data-exercise-card="1"] [data-set="0"][data-field="weight"]',
     ),
   ).toHaveValue("17.4");
+  await expect(card.getByLabel("Target rep range")).toHaveValue("6–10");
 });
 
 test("incomplete most recent sessions cannot recommend a load increase", async ({
