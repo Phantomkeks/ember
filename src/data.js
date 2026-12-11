@@ -178,13 +178,13 @@ export const PLANS = {
         "Weight per dumbbell. Use 4.9 kg if needed for control after pressing and rowing.",
       ),
       exercise(
-        "Standard dumbbell curl",
+        "Zottman Curls",
         2,
         3,
         "8–15",
-        9.9,
+        7.4,
         105,
-        "Weight per dumbbell. Use 7.4 kg if needed. Log Zottman curls as a different variation.",
+        "Weight per dumbbell. Curl with palms up, then rotate palms down for the controlled lowering phase.",
       ),
       exercise(
         "Single-arm overhead triceps extension",
