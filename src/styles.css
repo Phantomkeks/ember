@@ -1903,7 +1903,8 @@ dialog p {
 }
 
 .workout-basics + .session-card,
-.add-exercise + .session-card {
+.add-exercise + .session-card,
+.saved-exercises + .session-card {
     margin-top: 16px;
 }
 
@@ -1927,7 +1928,7 @@ dialog p {
 
 .rest-timer.is-running {
     position: sticky;
-    top: 12px;
+    top: calc(12px + env(safe-area-inset-top, 0px));
     z-index: 5;
     box-shadow: 0 8px 24px #0005;
 }
