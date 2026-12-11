@@ -1,3 +1,5 @@
+import { exerciseNameKey, exerciseTechnique } from "./exercise-guidance.js";
+
 export const WORKOUT_LIMITS = Object.freeze({ exercises: 100, sets: 100 });
 
 export const PLATES = [
@@ -34,7 +36,7 @@ const exercise = (
   range,
   weight,
   rest,
-  note,
+  note: `${exerciseTechnique(name)} ${note}`.trim(),
   unilateral,
 });
 const bandPullApart = {
@@ -44,7 +46,7 @@ const bandPullApart = {
     "15–20",
     0,
     30,
-    "Hold band at shoulder height, arms straight, pull apart until it touches chest, squeeze shoulder blades. Balances all the pressing; cheap insurance for shoulder health. Use a light band; log 0 kg and record band resistance in exercise notes.",
+    "Use a light band; log 0 kg and record band resistance in exercise notes.",
   ),
   equipment: "band",
 };
@@ -105,15 +107,7 @@ export const PLANS = {
         "Start with bodyweight. Rest after both legs. Start with the weaker side and match reps.",
         true,
       ),
-      exercise(
-        "Dead bug",
-        2,
-        "6–10 / side",
-        0,
-        75,
-        "Bodyweight. Extend the opposite arm and leg without arching the lower back.",
-        true,
-      ),
+      exercise("Dead bug", 2, "6–10 / side", 0, 75, "Bodyweight.", true),
       bandPullApart,
     ],
     cardio: [
@@ -138,7 +132,7 @@ export const PLANS = {
         "12-15",
         14.9,
         120,
-        "Weight per dumbbell. Keep the weights close; hinge to a controlled hamstring stretch.",
+        "Weight per dumbbell.",
       ),
       exercise(
         "Dumbbell bench press",
@@ -174,14 +168,7 @@ export const PLANS = {
         90,
         "Weight per dumbbell. Use lower kg if needed for control after pressing and rowing.",
       ),
-      exercise(
-        "Zottman Curls",
-        3,
-        "8–15",
-        7.4,
-        90,
-        "Weight per dumbbell. Curl with palms up, then rotate palms down for the controlled lowering phase.",
-      ),
+      exercise("Zottman Curls", 3, "8–15", 7.4, 90, "Weight per dumbbell."),
       exercise(
         "Single-arm overhead triceps extension",
         3,
@@ -199,14 +186,7 @@ export const PLANS = {
         90,
         "Pad the weights and adjust to the rep range.",
       ),
-      exercise(
-        "Reverse crunch",
-        2,
-        "10–20",
-        0,
-        60,
-        "Bodyweight. Curl the pelvis with control and avoid swinging the legs.",
-      ),
+      exercise("Reverse crunch", 2, "10–20", 0, 60, "Bodyweight."),
       bandPullApart,
     ],
     cardio: [
@@ -221,6 +201,16 @@ export const PLANS = {
     ],
   },
 };
+
+export function exerciseGuidance(item, template = null) {
+  const key = exerciseNameKey(item.name);
+  const source = [PLANS[template], ...Object.values(PLANS)]
+    .filter(Boolean)
+    .flatMap((plan) => plan.exercises)
+    .find((exercise) => exerciseNameKey(exercise.name) === key);
+  // Resolve current notes by name so existing saves receive updated guidance too.
+  return source?.note || exerciseTechnique(item.name) || item.guidance || "";
+}
 
 export function localDate(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;

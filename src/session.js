@@ -1,9 +1,29 @@
-import { PLANS, CARDIO_GUIDANCE } from "./data.js";
+import { PLANS, CARDIO_GUIDANCE, exerciseGuidance } from "./data.js";
+import { MOVEMENT_SAFETY } from "./exercise-guidance.js";
 const routines = {
-  warmup:
-    '<ul class="routine-list"><li><div><strong>Arm Circles &amp; Horizontal Swings</strong><small>10 reps each</small></div></li><li><div><strong>Jumping Jacks</strong><small>50 reps</small></div></li><li><div><strong>Bodyweight Squats</strong><small>15 reps</small></div></li><li><div><strong>Glute Bridges</strong><small>15 reps</small></div></li><li><div><strong>Knee Circles</strong><small>5 reps each direction</small></div></li><li><div><strong>Shoulder circles</strong><small>10 reps</small></div></li><li><div><strong>First main lift \u00b7 2 light sets</strong><small>Empty/light before working weight \u2014 especially on cold days before heavy lifts.</small></div></li><li><div><strong>Kettlebell swings</strong><small>Optional \u00b7 2 \u00d7 10 at 16 kg, resting 60\u201390 seconds, after warming up and before squats.</small></div></li></ul>',
-  cooldown:
-    '<ul class="routine-list"><li><div><strong>Child\'s Pose with Lat Reach</strong></div></li><li><div><strong>Butterfly Sit</strong></div></li><li><div><strong>Lying Needle-Eye Stretch</strong></div></li><li><div><strong>The Hurdle Seat</strong></div></li><li><div><strong>Reverse Plank Hold</strong></div></li></ul>',
+  warmup: [
+    ["Arm Circles & Horizontal Swings", "10 reps each"],
+    ["Jumping Jacks", "50 reps"],
+    ["Bodyweight Squats", "15 reps"],
+    ["Glute Bridges", "15 reps"],
+    ["Knee Circles", "5 reps each direction"],
+    ["Shoulder circles", "10 reps"],
+    [
+      "First main lift · 2 light sets",
+      "Empty/light before working weight — especially on cold days before heavy lifts.",
+    ],
+    [
+      "Kettlebell swings",
+      "Optional · 2 × 10 at 16 kg, resting 60–90 seconds, after warming up and before squats.",
+    ],
+  ],
+  cooldown: [
+    ["Child's Pose with Lat Reach"],
+    ["Butterfly Sit"],
+    ["Lying Needle-Eye Stretch"],
+    ["The Hurdle Seat"],
+    ["Reverse Plank Hold"],
+  ],
 };
 const escape = (value) =>
   String(value ?? "").replace(
@@ -13,6 +33,18 @@ const escape = (value) =>
         c
       ],
   );
+
+export function planNotes(item, template = null) {
+  const guidance = exerciseGuidance(item, template);
+  return guidance
+    ? `<details class="guidance"><summary>Plan notes</summary><p>${escape(guidance)}</p><p>${MOVEMENT_SAFETY}</p></details>`
+    : "";
+}
+
+function routineItem(name, prescription = "") {
+  return `<li><div><strong>${escape(name)}</strong>${prescription ? `<small>${escape(prescription)}</small>` : ""}${planNotes({ name })}</div></li>`;
+}
+
 export function routineSection(kind, workout, editing = false) {
   const session = workout?.session || {};
   const title = {
@@ -21,14 +53,15 @@ export function routineSection(kind, workout, editing = false) {
     cooldown: "Cooldown",
   }[kind];
   let body =
-    routines[kind] ||
+    (routines[kind]
+      ? '<ul class="routine-list">' +
+        routines[kind].map(([name, text]) => routineItem(name, text)).join("") +
+        "</ul>"
+      : "") ||
     (PLANS[workout?.template]
       ? '<ul class="routine-list">' +
         PLANS[workout.template].cardio
-          .map(
-            (name) =>
-              "<li><div><strong>" + escape(name) + "</strong></div></li>",
-          )
+          .map((name) => routineItem(name))
           .join("") +
         "</ul>"
       : "<p>Record your chosen cardio activity below.</p>");
@@ -42,9 +75,7 @@ export function routineSection(kind, workout, editing = false) {
               "<div><h3>After Workout " +
               key +
               "</h3><ol>" +
-              plan.cardio
-                .map((name) => "<li>" + escape(name) + "</li>")
-                .join("") +
+              plan.cardio.map((name) => routineItem(name)).join("") +
               "</ol></div>",
           )
           .join("") +
