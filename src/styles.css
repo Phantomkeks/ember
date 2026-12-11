@@ -1336,6 +1336,48 @@ input[type='checkbox'] {
     margin-top: 15px;
 }
 
+.routine-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    counter-reset: routine-step;
+}
+
+.routine-list li {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 15px 0;
+    border-top: 1px solid var(--border);
+    counter-increment: routine-step;
+}
+
+.routine-list li::before {
+    content: counter(routine-step, decimal-leading-zero);
+    color: var(--orange);
+    font-size: 12px;
+    flex: 0 0 20px;
+}
+
+.routine-list strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.routine-list small {
+    display: block;
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+.routine-list li:last-child {
+    padding-bottom: 0;
+}
+
 .cardio-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
