@@ -39,13 +39,7 @@ test("phone layout shows real A/B templates without invented history", async ({
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await openApp(page);
-  await expect(
-    page.getByRole("button", { name: /Start Workout A/ }),
-  ).toContainText(plannedSets("A", "intro"));
-  await expect(
-    page.getByRole("button", { name: /Start Workout B/ }),
-  ).toContainText(plannedSets("B", "intro"));
-  await page.getByRole("button", { name: "Target", exact: true }).click();
+  await expect(page.getByRole("group", { name: "Workout phase" })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: /Start Workout A/ }),
   ).toContainText(plannedSets("A", "target"));
@@ -138,7 +132,7 @@ test("recovers drafts and saves only completed planned sets", async ({
   ).toHaveValue("15");
   await saveWorkout(page);
   await expect(
-    page.getByText("1 exercises · 1 working sets · Intro phase", {
+    page.getByText("1 exercises · 1 working sets · Target phase", {
       exact: true,
     }),
   ).toBeVisible();

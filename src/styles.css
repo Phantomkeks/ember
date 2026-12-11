@@ -224,19 +224,6 @@ h1 {
     color: var(--muted);
 }
 
-.phase-control {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 0 0 17px;
-}
-
-.phase-control > span {
-    color: var(--muted);
-    font-size: 13px;
-}
-
 .segmented {
     display: flex;
     padding: 4px;
