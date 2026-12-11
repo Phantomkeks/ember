@@ -1898,6 +1898,10 @@ dialog p {
     margin-bottom: 16px;
 }
 
+.plan-reference > .session-card {
+    margin-bottom: 0;
+}
+
 .workout-basics + .session-card,
 .add-exercise + .session-card {
     margin-top: 16px;
