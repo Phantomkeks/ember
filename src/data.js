@@ -18,8 +18,6 @@ export const CARDIO_GUIDANCE = [
   "Start with one hard cardio circuit per week and one round. Build to two rounds when recovery is good. Keep effort around 7–8/10 with controlled movements.",
   "Timer: 1 min preparation, 8 exercises × (30 sec work + 15 sec recovery), then 1 min easing down: 8 min for one round. Add 1 min easy walking and another 6 min round for a 15 min two-round session.",
   "Use stepping versions or standing knee drives when needed. Keep harder cardio modest while increasing strength volume; moderate cardio or a walk is optional on other days.",
-  "Optional extras: 2 × 10 crisp kettlebell swings at 16 kg before A’s squats, if they do not reduce lifting quality; 1–2 easy sets of 15–20 band pull-aparts.",
-  "Record rounds, interval timing, substitutions and effort in cardio notes.",
 ];
 
 const exercise = (
@@ -39,6 +37,18 @@ const exercise = (
   note,
   unilateral,
 });
+const bandPullApart = {
+  ...exercise(
+    "Band Pull-Aparts",
+    2,
+    "15–20",
+    0,
+    30,
+    "Hold band at shoulder height, arms straight, pull apart until it touches chest, squeeze shoulder blades. Balances all the pressing; cheap insurance for shoulder health. Use a light band; log 0 kg and record band resistance in exercise notes.",
+  ),
+  equipment: "band",
+};
+
 export const PLANS = {
   A: {
     name: "Workout A",
@@ -104,6 +114,7 @@ export const PLANS = {
         "Bodyweight. Extend the opposite arm and leg without arching the lower back.",
         true,
       ),
+      bandPullApart,
     ],
     cardio: [
       "Side-step punches",
@@ -196,6 +207,7 @@ export const PLANS = {
         60,
         "Bodyweight. Curl the pelvis with control and avoid swinging the legs.",
       ),
+      bandPullApart,
     ],
     cardio: [
       "Jumping jack + side punches",
@@ -234,6 +246,7 @@ export function newExercise(source) {
     rir: "",
     rest: "",
     guidance: source?.note || "",
+    equipment: source?.equipment || "weight",
     suggestedRest: source?.rest || 90,
     range: source?.range || "",
     sets: [
