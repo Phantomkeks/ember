@@ -1,4 +1,4 @@
-import { PLANS } from "./data.js";
+import { PLANS, CARDIO_GUIDANCE } from "./data.js";
 const routines = {
   warmup:
     '<ul class="routine-list"><li><div><strong>Arm Circles &amp; Horizontal Swings</strong><small>10 reps each</small></div></li><li><div><strong>Jumping Jacks</strong><small>50 reps</small></div></li><li><div><strong>Bodyweight Squats</strong><small>15 reps</small></div></li><li><div><strong>Glute Bridges</strong><small>15 reps</small></div></li><li><div><strong>Knee Circles</strong><small>5 reps each direction</small></div></li><li><div><strong>Shoulder circles</strong><small>10 reps</small></div></li><li><div><strong>First main lift \u00b7 2 light sets</strong><small>Empty/light before working weight \u2014 especially on cold days before heavy lifts.</small></div></li><li><div><strong>Kettlebell swings</strong><small>Optional \u00b7 2 \u00d7 10 at 16 kg, resting 60\u201390 seconds, after warming up and before squats.</small></div></li></ul>',
@@ -33,8 +33,26 @@ export function routineSection(kind, workout, editing = false) {
         "</ul>"
       : "<p>Record your chosen cardio activity below.</p>");
   if (kind === "cardio") {
-    body +=
-      "<p>30 sec work · 15 sec recovery per movement. One round: 8 min including preparation and easing down. Two rounds: 15 min. Suggested effort: 7–8/10.</p>";
+    if (!workout) {
+      body =
+        '<div class="cardio-grid">' +
+        Object.entries(PLANS)
+          .map(
+            ([key, plan]) =>
+              "<div><h3>After Workout " +
+              key +
+              "</h3><ol>" +
+              plan.cardio
+                .map((name) => "<li>" + escape(name) + "</li>")
+                .join("") +
+              "</ol></div>",
+          )
+          .join("") +
+        "</div>";
+    }
+    body += CARDIO_GUIDANCE.map((text) => "<p>" + escape(text) + "</p>").join(
+      "",
+    );
     if (editing)
       body +=
         '<div class="detail-fields"><label>Rounds<input type="number" min="0" max="100" step="1" data-session="rounds" value="' +
@@ -67,7 +85,9 @@ export function routineSection(kind, workout, editing = false) {
   return (
     '<details class="panel reference-card session-card"><summary>' +
     title +
-    (editing && kind !== "cooldown" ? ' <span class="optional">optional</span>' : "") +
+    (editing && kind !== "cooldown"
+      ? ' <span class="optional">optional</span>'
+      : "") +
     "</summary><div>" +
     body +
     "</div></details>"

@@ -14,10 +14,17 @@ export const PLATES = [
   [27.4, "5 + 5 + 2.5"],
   [29.9, "5 + 5 + 2.5 + 1.25"],
 ];
+export const CARDIO_GUIDANCE = [
+  "Start with one hard cardio circuit per week and one round. Build to two rounds when recovery is good. Keep effort around 7–8/10 with controlled movements.",
+  "Timer: 1 min preparation, 8 exercises × (30 sec work + 15 sec recovery), then 1 min easing down: 8 min for one round. Add 1 min easy walking and another 6 min round for a 15 min two-round session.",
+  "Use stepping versions or standing knee drives when needed. Keep harder cardio modest while increasing strength volume; moderate cardio or a walk is optional on other days.",
+  "Optional extras: 2 × 10 crisp kettlebell swings at 16 kg before A’s squats, if they do not reduce lifting quality; 1–2 easy sets of 15–20 band pull-aparts.",
+  "Record rounds, interval timing, substitutions and effort in cardio notes.",
+];
+
 const exercise = (
   name,
-  intro,
-  target,
+  sets,
   range,
   weight,
   rest,
@@ -25,8 +32,7 @@ const exercise = (
   unilateral = false,
 ) => ({
   name,
-  intro,
-  target,
+  sets,
   range,
   weight,
   rest,
@@ -42,7 +48,6 @@ export const PLANS = {
       exercise(
         "Goblet squat",
         3,
-        3,
         "10–15",
         17.4,
         120,
@@ -50,7 +55,6 @@ export const PLANS = {
       ),
       exercise(
         "Dumbbell bent-over row",
-        3,
         3,
         "8–12",
         14.9,
@@ -60,7 +64,6 @@ export const PLANS = {
       exercise(
         "Full push-up",
         3,
-        3,
         "8–15",
         0,
         120,
@@ -69,16 +72,14 @@ export const PLANS = {
       exercise(
         "Hamstring bridge walkout",
         2,
-        2,
         "4–8",
         0,
         90,
         "One walk out and back = one cycle. Keep hips and ribs controlled. Sliding curls are a separate variation.",
       ),
-      exercise("Lateral raise", 3, 3, "10–20", 7.4, 90, "Weight per dumbbell."),
+      exercise("Lateral raise", 3, "10–20", 7.4, 90, "Weight per dumbbell."),
       exercise(
         "Rear-delt fly",
-        2,
         2,
         "12–20",
         7.4,
@@ -88,7 +89,6 @@ export const PLANS = {
       exercise(
         "Supported single-leg calf raise",
         3,
-        3,
         "10–20 / leg",
         0,
         90,
@@ -97,7 +97,6 @@ export const PLANS = {
       ),
       exercise(
         "Dead bug",
-        2,
         2,
         "6–10 / side",
         0,
@@ -125,7 +124,6 @@ export const PLANS = {
       exercise(
         "Dumbbell Romanian deadlift",
         3,
-        3,
         "12-15",
         14.9,
         120,
@@ -134,7 +132,6 @@ export const PLANS = {
       exercise(
         "Dumbbell bench press",
         3,
-        3,
         "8–12",
         14.9,
         120,
@@ -142,7 +139,6 @@ export const PLANS = {
       ),
       exercise(
         "Supported single-arm row",
-        4,
         4,
         "10–15 / side",
         16,
@@ -153,7 +149,6 @@ export const PLANS = {
       exercise(
         "Dumbbell reverse lunge",
         3,
-        3,
         "8–12 / leg",
         14.9,
         120,
@@ -163,7 +158,6 @@ export const PLANS = {
       exercise(
         "Lateral raise",
         2,
-        2,
         "10–20",
         7.4,
         90,
@@ -172,7 +166,6 @@ export const PLANS = {
       exercise(
         "Zottman Curls",
         3,
-        3,
         "8–15",
         7.4,
         90,
@@ -180,7 +173,6 @@ export const PLANS = {
       ),
       exercise(
         "Single-arm overhead triceps extension",
-        3,
         3,
         "8–15 / arm",
         7.4,
@@ -191,7 +183,6 @@ export const PLANS = {
       exercise(
         "Seated calf raise",
         2,
-        2,
         "12–25",
         9.9,
         90,
@@ -199,7 +190,6 @@ export const PLANS = {
       ),
       exercise(
         "Reverse crunch",
-        2,
         2,
         "10–20",
         0,
@@ -256,7 +246,7 @@ export function newExercise(source) {
   };
 }
 
-export function newWorkout(template = null, phase = "intro") {
+export function newWorkout(template = null) {
   const plan = PLANS[template];
   return {
     id: uid(),
@@ -264,11 +254,12 @@ export function newWorkout(template = null, phase = "intro") {
     workout_date: localDate(),
     comment: "",
     template,
-    phase: plan ? phase : "custom",
+    // Retained for compatibility with existing cloud records.
+    phase: plan ? "target" : "custom",
     exercises: plan
       ? plan.exercises.map((source) => {
           const item = newExercise(source);
-          item.sets = Array.from({ length: source[phase] }, () => ({
+          item.sets = Array.from({ length: source.sets }, () => ({
             id: uid(),
             reps: "",
             rightReps: "",

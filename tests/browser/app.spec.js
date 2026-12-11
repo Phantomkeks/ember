@@ -2,8 +2,8 @@ import { test, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { PLANS } from "../../src/data.js";
 
-const plannedSets = (key, phase) =>
-  `${PLANS[key].exercises.reduce((total, exercise) => total + exercise[phase], 0)} sets`;
+const plannedSets = (key) =>
+  `${PLANS[key].exercises.reduce((total, exercise) => total + exercise.sets, 0)} sets`;
 
 async function openApp(page, path = "/") {
   await page.goto(path);
@@ -42,10 +42,10 @@ test("phone layout shows real A/B templates without invented history", async ({
   await expect(page.getByRole("group", { name: "Workout phase" })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: /Start Workout A/ }),
-  ).toContainText(plannedSets("A", "target"));
+  ).toContainText(plannedSets("A"));
   await expect(
     page.getByRole("button", { name: /Start Workout B/ }),
-  ).toContainText(plannedSets("B", "target"));
+  ).toContainText(plannedSets("B"));
   await page.setViewportSize({ width: 320, height: 740 });
   for (const name of ["Today", "History", "Plan", "Settings"]) {
     await page.getByRole("button", { name, exact: true }).last().click();
@@ -132,7 +132,7 @@ test("recovers drafts and saves only completed planned sets", async ({
   ).toHaveValue("15");
   await saveWorkout(page);
   await expect(
-    page.getByText("1 exercises · 1 working sets · Target phase", {
+    page.getByText("1 exercises · 1 working sets", {
       exact: true,
     }),
   ).toBeVisible();

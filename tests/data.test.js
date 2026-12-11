@@ -23,23 +23,28 @@ function loggedWorkout() {
   return prepareWorkout(draft);
 }
 
-test("A/B templates preserve introductory and target totals and start without recorded reps", () => {
+test("A/B templates use configured sets and weights without recorded reps", () => {
   for (const [key, plan] of Object.entries(PLANS)) {
-    for (const phase of ["intro", "target"]) {
-      const draft = newWorkout(key, phase);
-      assert.equal(
-        draft.exercises.reduce((n, item) => n + item.sets.length, 0),
-        plan.exercises.reduce((total, exercise) => total + exercise[phase], 0),
+    const draft = newWorkout(key);
+    assert.equal(
+      draft.exercises.reduce(
+        (total, exercise) => total + exercise.sets.length,
+        0,
+      ),
+      plan.exercises.reduce((total, exercise) => total + exercise.sets, 0),
+    );
+    assert.equal(setCount(draft), 0);
+    assert.equal(draft.exercises.length, plan.exercises.length);
+    draft.exercises.forEach((exercise, index) => {
+      const source = plan.exercises[index];
+      assert.equal(exercise.name, source.name);
+      assert.equal(exercise.sets.length, source.sets);
+      assert.ok(
+        exercise.sets.every(
+          (set) => set.weight === source.weight && set.reps === "",
+        ),
       );
-      assert.equal(setCount(draft), 0);
-      assert.equal(draft.exercises.length, PLANS[key].exercises.length);
-      draft.exercises.forEach((exercise, index) => {
-        const source = plan.exercises[index];
-        assert.equal(exercise.name, source.name);
-        assert.equal(exercise.sets.length, source[phase]);
-        assert.ok(exercise.sets.every((set) => set.weight === source.weight && set.reps === ""));
-      });
-    }
+    });
   }
 });
 test("date defaults use the local calendar date and invalid dates are rejected", () => {
