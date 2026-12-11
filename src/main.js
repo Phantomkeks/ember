@@ -1,3 +1,4 @@
+import { RestTimer, restTimerMarkup, formatRest } from "./rest-timer.js";
 import { routineSection } from "./session.js";
 import "./styles.css";
 import {
@@ -94,6 +95,7 @@ const state = {
   installPrompt: null,
 };
 state.openNotes = new Map();
+const restTimer = new RestTimer();
 let authSubscription,
   draftTimer,
   toastTimer,
@@ -199,6 +201,8 @@ function render() {
       detail: detailPage,
     }[state.view] || homePage
   )()}</main>${navigation()}`;
+  if (state.view === "editor" && state.draft) restTimer.mount(state.scope, state.draft.id);
+  else restTimer.unmount();
 }
 
 function workoutRow(workout) {
@@ -268,13 +272,14 @@ function editorPage() {
     state.view = "home";
     return homePage();
   }
-  return `<div class="editor-heading"><button class="text-button back-button" data-action="navigate" data-view="home">${icon("back")} Back</button><span class="draft-status" id="draft-status">Draft saved on this device</span></div><section class="page-intro compact"><p class="eyebrow">${draft.template ? `SESSION · PLAN ${draft.template}` : "YOUR SESSION"}</p><h1>Let’s put in<br>the work<span class="orange">.</span></h1></section><form id="workout-form" novalidate><section class="panel workout-basics"><div class="basics-grid"><label>Workout name<input name="workout-name" data-field="name" value="${escape(draft.name)}" placeholder="e.g. Workout A" maxlength="160" required autocomplete="off"></label><label>Day<input name="workout-date" type="date" data-field="workout_date" value="${escape(draft.workout_date)}" required></label></div><label>Workout notes <span class="optional">optional</span><textarea name="workout-comment" data-field="comment" rows="3" maxlength="10000" placeholder="Warm-up, cooldown, HIIT, how you’re feeling…">${escape(draft.comment)}</textarea></label></section>${routineSection("warmup", draft, true)}<div class="section-heading exercise-section-heading"><h2>Exercises <span class="count-label">${draft.exercises.length}</span></h2><span class="micro-label">WEIGHTS IN KG</span></div><p class="helper logging-helper">Enter actual reps. Blank sets are left out when you save. Use 0 kg for bodyweight; dumbbell loads are per dumbbell.</p><div class="exercise-list">${draft.exercises.map(exerciseCard).join("")}</div><button type="button" class="button secondary full-width add-exercise" data-action="add-exercise">${icon("plus")} Add exercise</button>${routineSection("cardio", draft, true)}${routineSection("cooldown", draft, true)}<p id="form-error" class="form-message error-text" role="alert"></p><div class="save-bar"><div><strong id="draft-set-count">${setCount(draft)} sets logged</strong><span>Draft saved as you type</span></div><button type="submit" class="button primary">${icon("check")} Save workout</button></div></form><button class="text-button danger discard-button" data-action="discard">Discard draft</button>`;
+  return `<div class="editor-heading"><button class="text-button back-button" data-action="navigate" data-view="home">${icon("back")} Back</button><span class="draft-status" id="draft-status">Draft saved on this device</span></div><section class="page-intro compact"><p class="eyebrow">${draft.template ? `SESSION · PLAN ${draft.template}` : "YOUR SESSION"}</p><h1>Let’s put in<br>the work<span class="orange">.</span></h1></section>${restTimerMarkup}<form id="workout-form" novalidate><section class="panel workout-basics"><div class="basics-grid"><label>Workout name<input name="workout-name" data-field="name" value="${escape(draft.name)}" placeholder="e.g. Workout A" maxlength="160" required autocomplete="off"></label><label>Day<input name="workout-date" type="date" data-field="workout_date" value="${escape(draft.workout_date)}" required></label></div><label>Workout notes <span class="optional">optional</span><textarea name="workout-comment" data-field="comment" rows="3" maxlength="10000" placeholder="Warm-up, cooldown, HIIT, how you’re feeling…">${escape(draft.comment)}</textarea></label></section>${routineSection("warmup", draft, true)}<div class="section-heading exercise-section-heading"><h2>Exercises <span class="count-label">${draft.exercises.length}</span></h2><span class="micro-label">WEIGHTS IN KG</span></div><p class="helper logging-helper">Enter actual reps. Blank sets are left out when you save. Use 0 kg for bodyweight; dumbbell loads are per dumbbell.</p><div class="exercise-list">${draft.exercises.map(exerciseCard).join("")}</div><button type="button" class="button secondary full-width add-exercise" data-action="add-exercise">${icon("plus")} Add exercise</button>${routineSection("cardio", draft, true)}${routineSection("cooldown", draft, true)}<p id="form-error" class="form-message error-text" role="alert"></p><div class="save-bar"><div><strong id="draft-set-count">${setCount(draft)} sets logged</strong><span>Draft saved as you type</span></div><button type="submit" class="button primary">${icon("check")} Save workout</button></div></form><button class="text-button danger discard-button" data-action="discard">Discard draft</button>`;
 }
 
 function exerciseCard(item, index) {
+  const suggestedRest = Number(item.suggestedRest) || PLANS[state.draft.template]?.exercises.find((source) => source.name === item.name)?.rest || 90;
   const previous = previousExercise(state.workouts, item.name, state.draft.id);
   const prefix = `exercise-${index}`;
-  return `<section class="panel exercise-card" data-exercise-card="${index}"><div class="exercise-card-top"><span class="exercise-number">${String(index + 1).padStart(2, "0")}</span><label class="exercise-name-label"><span class="sr-only">Exercise ${index + 1} name</span><input data-exercise="${index}" data-field="name" value="${escape(item.name)}" placeholder="Exercise name" maxlength="160" autocomplete="off" required></label><button type="button" class="icon-button muted" data-action="remove-exercise" data-index="${index}" aria-label="Remove exercise ${index + 1}">${icon("trash")}</button></div>${item.range ? `<div class="exercise-prescription"><span>Target ${escape(item.range)} reps</span>${item.guidance ? `<details class="guidance"><summary>Plan notes</summary><p>${escape(item.guidance)}</p></details>` : ""}</div>` : ""}${previous ? `<p class="previous-result">Last time <span>${escape(previous.sets.map((set) => `${set.reps}${previous.unilateral ? "/" + set.rightReps : ""} × ${set.weight} kg`).join(" · "))}</span></p>` : ""}<div class="set-table ${item.unilateral ? "unilateral" : ""}"><div class="set-table-header"><span>SET</span><span>KG</span><span>${item.unilateral ? "LEFT" : "REPS"}</span>${item.unilateral ? "<span>RIGHT</span>" : ""}<span></span></div>${item.sets.map((set, setIndex) => `<div class="set-row"><span class="set-number">${setIndex + 1}</span><input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} weight" type="number" inputmode="decimal" min="0" max="1000" step="any" placeholder="0" data-exercise="${index}" data-set="${setIndex}" data-field="weight" value="${escape(set.weight)}"><input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} ${item.unilateral ? "left reps" : "reps"}" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="${escape(item.range?.split(" / ")[0] || "Reps")}" data-exercise="${index}" data-set="${setIndex}" data-field="reps" value="${escape(set.reps)}">${item.unilateral ? `<input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} right reps" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="Reps" data-exercise="${index}" data-set="${setIndex}" data-field="rightReps" value="${escape(set.rightReps)}">` : ""}<button type="button" class="icon-button remove-set" data-action="remove-set" data-index="${index}" data-set="${setIndex}" aria-label="Remove set ${setIndex + 1} from exercise ${index + 1}">×</button></div>`).join("")}</div><button type="button" class="text-button add-set" data-action="add-set" data-index="${index}">${icon("plus")} Add set</button><details class="exercise-notes" data-exercise-id="${escape(item.id)}" ${(state.openNotes.get(item.id) ?? Boolean(item.comment || item.rir !== "" || item.rest !== "")) ? "open" : ""}><summary>Notes & details <span class="optional">optional</span></summary><div class="notes-content"><label>Exercise comment<textarea id="${prefix}-comment" data-exercise="${index}" data-field="comment" rows="2" maxlength="10000" placeholder="Variation, technique, assisted reps…">${escape(item.comment)}</textarea></label><div class="detail-fields"><label>Last-set RIR<input type="number" inputmode="numeric" min="0" max="10" step="1" placeholder="e.g. 2" data-exercise="${index}" data-field="rir" value="${escape(item.rir)}"></label><label>Actual rest (sec)<input type="number" inputmode="numeric" min="0" max="3600" step="1" placeholder="e.g. 150" data-exercise="${index}" data-field="rest" value="${escape(item.rest)}"></label></div><label class="checkbox-label"><input type="checkbox" data-exercise="${index}" data-field="unilateral" ${item.unilateral ? "checked" : ""}> Log left and right reps separately</label></div></details></section>`;
+  return `<section class="panel exercise-card" data-exercise-card="${index}"><div class="exercise-card-top"><span class="exercise-number">${String(index + 1).padStart(2, "0")}</span><label class="exercise-name-label"><span class="sr-only">Exercise ${index + 1} name</span><input data-exercise="${index}" data-field="name" value="${escape(item.name)}" placeholder="Exercise name" maxlength="160" autocomplete="off" required></label><button type="button" class="icon-button muted" data-action="remove-exercise" data-index="${index}" aria-label="Remove exercise ${index + 1}">${icon("trash")}</button></div>${item.range ? `<div class="exercise-prescription"><span>Target ${escape(item.range)} reps</span>${item.guidance ? `<details class="guidance"><summary>Plan notes</summary><p>${escape(item.guidance)}</p></details>` : ""}</div>` : ""}${previous ? `<p class="previous-result">Last time <span>${escape(previous.sets.map((set) => `${set.reps}${previous.unilateral ? "/" + set.rightReps : ""} × ${set.weight} kg`).join(" · "))}</span></p>` : ""}<div class="set-table ${item.unilateral ? "unilateral" : ""}"><div class="set-table-header"><span>SET</span><span>KG</span><span>${item.unilateral ? "LEFT" : "REPS"}</span>${item.unilateral ? "<span>RIGHT</span>" : ""}<span></span></div>${item.sets.map((set, setIndex) => `<div class="set-row"><span class="set-number">${setIndex + 1}</span><input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} weight" type="number" inputmode="decimal" min="0" max="1000" step="any" placeholder="0" data-exercise="${index}" data-set="${setIndex}" data-field="weight" value="${escape(set.weight)}"><input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} ${item.unilateral ? "left reps" : "reps"}" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="${escape(item.range?.split(" / ")[0] || "Reps")}" data-exercise="${index}" data-set="${setIndex}" data-field="reps" value="${escape(set.reps)}">${item.unilateral ? `<input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} right reps" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="Reps" data-exercise="${index}" data-set="${setIndex}" data-field="rightReps" value="${escape(set.rightReps)}">` : ""}<button type="button" class="icon-button remove-set" data-action="remove-set" data-index="${index}" data-set="${setIndex}" aria-label="Remove set ${setIndex + 1} from exercise ${index + 1}">×</button></div>`).join("")}</div><button type="button" class="text-button add-set" data-action="add-set" data-index="${index}">${icon("plus")} Add set</button><button type="button" class="text-button exercise-rest" data-action="rest-start" data-index="${index}" aria-label="Start rest for ${escape(item.name || `Exercise ${index + 1}`)}">${icon("clock")} Rest ${formatRest(Number(item.rest) > 0 ? Number(item.rest) : suggestedRest)} · Start timer</button><details class="exercise-notes" data-exercise-id="${escape(item.id)}" ${(state.openNotes.get(item.id) ?? Boolean(item.comment || item.rir !== "" || item.rest !== "")) ? "open" : ""}><summary>Notes & details <span class="optional">optional</span></summary><div class="notes-content"><label>Exercise comment<textarea id="${prefix}-comment" data-exercise="${index}" data-field="comment" rows="2" maxlength="10000" placeholder="Variation, technique, assisted reps…">${escape(item.comment)}</textarea></label><div class="detail-fields"><label>Last-set RIR<input type="number" inputmode="numeric" min="0" max="10" step="1" placeholder="e.g. 2" data-exercise="${index}" data-field="rir" value="${escape(item.rir)}"></label><label>Actual rest (sec)<input type="number" inputmode="numeric" min="0" max="3600" step="1" placeholder="e.g. 150" data-exercise="${index}" data-field="rest" value="${escape(item.rest)}"></label></div><label class="checkbox-label"><input type="checkbox" data-exercise="${index}" data-field="unilateral" ${item.unilateral ? "checked" : ""}> Log left and right reps separately</label></div></details></section>`;
 }
 
 function detailPage() {
@@ -329,6 +334,7 @@ async function beginWorkout(draft) {
   )
     return;
   clearTimeout(draftTimer);
+  restTimer.clear();
   state.draft = draft;
   await flushDraft();
   state.view = "editor";
@@ -441,6 +447,14 @@ async function runSync() {
 
 async function handleAction(button) {
   const action = button.dataset.action;
+  if (action === "rest-start") {
+    const item = state.draft.exercises[Number(button.dataset.index)];
+    const seconds = Number(item.rest) || Number(item.suggestedRest) || PLANS[state.draft.template]?.exercises.find(source => source.name === item.name)?.rest || 90;
+    if (!restTimer.start(seconds, item.name)) toast("Rest must be whole seconds from 1 to 3600.", true);
+    return;
+  }
+  if (action === "rest-toggle") { restTimer.toggle(); return; }
+  if (action === "rest-reset") { restTimer.reset(); return; }
   if (action === "navigate" && button.dataset.view === state.view) return;
   if (action === "navigate") {
     await flushDraft();
@@ -535,6 +549,7 @@ async function handleAction(button) {
       ))
     )
       return;
+    restTimer.clear();
     state.draft = null;
     await flushDraft();
     state.view = "home";
@@ -771,7 +786,8 @@ app.addEventListener("submit", async (event) => {
     if (form.id === "workout-form") {
       const workout = prepareWorkout(state.draft);
       await saveWorkout(state.scope, workout);
-      state.draft = null;
+      restTimer.clear();
+    state.draft = null;
       await flushDraft();
       await loadWorkouts();
       state.detailId = workout.id;
@@ -851,7 +867,11 @@ window.addEventListener("focus", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden" && state.draft)
     void flushDraft().catch((error) => toast(error.message, true));
-  if (document.visibilityState === "visible" && state.user) void runSync();
+  if (document.visibilityState === "visible") {
+    restTimer.tick();
+    restTimer.requestWakeLock();
+    if (state.user) void runSync();
+  }
 });
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();

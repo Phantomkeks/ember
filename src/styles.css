@@ -1919,3 +1919,77 @@ dialog p {
 .session-card textarea {
     margin-top: 8px;
 }
+
+.rest-timer {
+    padding: 16px 20px;
+    margin-bottom: 16px;
+}
+
+.rest-timer.is-running {
+    position: sticky;
+    top: 12px;
+    z-index: 5;
+    box-shadow: 0 8px 24px #0005;
+}
+
+.rest-timer-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.rest-timer-heading p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+}
+
+#rest-countdown {
+    font-size: 32px;
+    color: var(--orange);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+.rest-timer-controls {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.rest-timer-controls label {
+    width: 72px;
+}
+
+.rest-timer-controls input {
+    padding: 8px;
+    margin-top: 4px;
+}
+
+.rest-timer-controls .button {
+    min-height: 44px;
+    padding: 10px 16px;
+}
+
+#rest-status {
+    font-size: 11px;
+    color: var(--muted);
+    align-self: center;
+}
+
+#rest-countdown.rest-complete {
+    color: #b3d69a;
+}
+
+.exercise-rest {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--orange);
+    margin-bottom: 10px;
+    min-height: 44px;
+}

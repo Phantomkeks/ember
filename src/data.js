@@ -234,6 +234,7 @@ export function newExercise(source) {
     rir: "",
     rest: "",
     guidance: source?.note || "",
+    suggestedRest: source?.rest || 90,
     range: source?.range || "",
     sets: [
       {
