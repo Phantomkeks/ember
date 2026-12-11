@@ -35,7 +35,7 @@ test("two ceiling sessions with enough RIR suggest the next available load witho
   const advice = analyzeProgression(workouts, target, "B");
   assert.equal(advice.status, "increase");
   assert.equal(advice.targetWeight, 17.4);
-  assert.match(advice.message, /rebuild from 8 reps/);
+  assert.match(advice.message, /two consecutive sessions on different days/);
   assert.deepEqual(workouts, before);
 });
 
@@ -182,8 +182,11 @@ test("rep targets accept plan formats and reject unbounded or reversed ranges", 
 
 test("next-workout guidance distinguishes reps, resistance and sets", () => {
   const ready = analyzeProgression(pair(), target, "B");
-  assert.match(ready.steps.join(" "), /Weight: increase from 14.9 kg to 17.4 kg/);
-  assert.match(ready.steps.join(" "), /Reps: rebuild within 8–12/);
+  assert.ok(ready.steps.join(" ").includes("Weight: use 17.4 kg (+2.5 kg)"));
+  assert.match(
+    ready.steps.join(" "),
+    /Reps: start near 8 per set, then build back toward 12/,
+  );
   assert.match(ready.steps.join(" "), /Sets: keep 3/);
   const building = analyzeProgression(
     [session("2026-12-01", { reps: 10 })],
@@ -202,9 +205,9 @@ test("a heavier session with fewer reps clears the completed progression recomme
   const advice = analyzeProgression(workouts, target, "B");
   assert.equal(advice.status, "rebuilding");
   assert.equal(advice.targetWeight, null);
-  assert.match(advice.message, /Fewer reps can be expected/);
-  assert.match(advice.steps.join(" "), /Weight: keep 17.4 kg/);
-  assert.doesNotMatch(advice.steps.join(" "), /Weight: increase from 14.9 kg to 17.4 kg/);
+  assert.match(advice.message, /A drop in reps is normal/);
+  assert.match(advice.steps.join(" "), /Resistance: keep 17.4 kg/);
+  assert.doesNotMatch(advice.steps.join(" "), /Weight: use/);
   assert.equal(progressionReport(workouts).length, 0);
   workouts.push(session("2026-12-08", { weight: 17.4, reps: 10 }));
   assert.equal(progressionReport(workouts).length, 0);

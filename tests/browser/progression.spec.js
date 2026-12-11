@@ -72,10 +72,12 @@ test("progression report shows evidence, filters plans and opens saved sessions"
   ).toBeVisible();
   const card = page.getByRole("region", { name: source.name + " progression" });
   await expect(
-    card.getByRole("heading", { name: "Increase weight to 17.4 kg", exact: true }),
+    card.getByRole("heading", { name: "Increase to 17.4 kg", exact: true }),
   ).toBeVisible();
   await expect(card.locator(".progression-results li")).toHaveCount(2);
-  await expect(card).toContainText("Both sessions had at least 2 RIR");
+  await expect(card).toContainText(
+    "at least 2 reps left on the last set in both",
+  );
   await page
     .getByRole("group", { name: "Filter progression" })
     .getByRole("button", { name: "A", exact: true })
@@ -147,6 +149,9 @@ test("empty report explains how to start", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Start your progression history." }),
   ).toBeVisible();
+  await expect(page.locator(".progression-explanation")).toContainText(
+    "Progressive overload means gradually increasing the challenge as you get stronger.",
+  );
 });
 
 test("report explains the next workout and clears an increase prompt after heavier lifting", async ({
@@ -156,17 +161,20 @@ test("report explains the next workout and clears an increase prompt after heavi
   await openReport(page);
   let card = page.getByRole("region", { name: source.name + " progression" });
   await expect(card.locator(".progression-steps")).toContainText(
-    "Weight: increase from 14.9 kg to 17.4 kg",
+    "Weight: use 17.4 kg (+2.5 kg)",
   );
   await expect(card.locator(".progression-steps")).toContainText(
-    "Reps: rebuild within 8–12",
+    "Reps: start near 8 per set, then build back toward 12",
   );
   await expect(card.locator(".progression-steps")).toContainText(
     "Sets: keep 3",
   );
   await page.locator(".progression-guide > summary").click();
   await expect(page.locator(".progression-guide")).toContainText(
-    "Consider one additional set only if progress has stalled",
+    "Keep your planned set count.",
+  );
+  await expect(page.locator(".progression-guide")).toContainText(
+    "2 reps in reserve (RIR): you could do two more controlled reps.",
   );
   const heavier = record(3);
   heavier.exercises[0].sets.forEach((set) => {
@@ -196,6 +204,6 @@ test("report explains the next workout and clears an increase prompt after heavi
   await seed(page, [second]);
   await openReport(page);
   await expect(
-    card.getByRole("heading", { name: "Increase weight to 19.9 kg", exact: true }),
+    card.getByRole("heading", { name: "Increase to 19.9 kg", exact: true }),
   ).toBeVisible();
 });

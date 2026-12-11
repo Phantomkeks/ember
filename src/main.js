@@ -301,7 +301,7 @@ function progressionPage() {
   return (
     '<button class="text-button back-button" data-action="navigate" data-view="history">' +
     icon("back") +
-    ' History</button><section class="page-intro compact"><p class="eyebrow">BUILD ON YOUR RESULTS</p><h1>Progression<span class="orange">.</span></h1><p class="intro-copy">Your next step, based on saved working sets.</p></section><p class="helper progression-explanation">Reach the top of your rep range on every planned set in two consecutive sessions on different days at the same resistance. At least 2 last-set RIR supports an increase. Suggestions stay editable; your workout is never changed automatically.</p><details class="panel reference-card progression-guide"><summary>How to progress: reps, weight &amp; sets</summary><div><p><strong>Build reps first.</strong> Keep the same resistance and planned set count. Aim for one more total rep across your sets, within the target range and with controlled technique.</p><p><strong>Then increase resistance.</strong> When every set hits the rep ceiling in two sessions with at least 2 reps left, use the suggested next weight, stronger band or harder variation. Reps can drop toward the lower end after an increase; build them again. The exercise disappears from this report after a weight change and returns when two sessions qualify at the new weight.</p><p><strong>Add sets separately.</strong> Reaching the rep ceiling is not a reason to add sets. Consider one additional set only if progress has stalled across several sessions, recovery is good and you want more training volume. Change one thing at a time.</p></div></details><div class="segmented progression-filters" role="group" aria-label="Filter progression">' +
+    ' History</button><section class="page-intro compact"><p class="eyebrow">BUILD ON YOUR RESULTS</p><h1>Progression<span class="orange">.</span></h1><p class="intro-copy">Know when to add reps or resistance.</p></section><p class="helper progression-explanation">Progressive overload means gradually increasing the challenge as you get stronger. Build reps first, then increase resistance.</p><details class="panel reference-card progression-guide"><summary>How progressive overload works</summary><div><p><strong>Build reps.</strong> Keep your resistance and planned sets steady. Aim for one more total rep across your sets, within the target range and with controlled technique.</p><p><strong>Increase resistance.</strong> Reach the upper rep target on every set in two consecutive sessions on different days at the same resistance. In both, finish the last set with at least 2 reps in reserve (RIR): you could do two more controlled reps. Then try the smallest suitable weight increase, a stronger band or a harder variation.</p><p><strong>Repeat the cycle.</strong> Start near the lower end of your rep range and build up again. Keep your planned set count. Consider an extra set only if progress has stalled across several sessions, recovery is good and you want more training volume. Change one thing at a time.</p><p><strong>Example: 3 × 8–12.</strong> Reach 12 reps on all three sets, repeat at the same resistance on another day, then increase resistance and build from about 8 reps per set.</p><p class="helper">Use the guidance below to adjust your next workout. Dumbbell loads are per dumbbell.</p></div></details><div class="segmented progression-filters" role="group" aria-label="Filter progression">' +
     filters +
     "</div>" +
     (cards.length
@@ -317,9 +317,11 @@ function progressionPage() {
             ? "No progression to act on."
             : "Start your progression history.") +
         "</h2><p>" +
-        (state.workouts.length && !report.length
-          ? "Exercises rebuilding after a weight change are hidden. They return after two qualifying sessions at the current weight. Your saved results remain in History."
-          : "Save a workout with actual reps to see recent results and recommendations here.") +
+        (report.length
+          ? "Choose another filter to see your exercise recommendations."
+          : state.workouts.length
+            ? "Keep building reps at your current weight. After a weight change, exercises return here once two consecutive sessions on different days meet the upper rep target. Review your saved results in History."
+            : "Save a workout with your actual reps to get a target for next time.") +
         "</p></section>")
   );
 }

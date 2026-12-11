@@ -73,105 +73,108 @@ export function analyzeProgression(workouts, target, template, options = {}) {
   };
   const result = (status, title, message) => {
     const steps = [];
+    const resistance = isBand(target)
+      ? "the same band and tension"
+      : weight === 0
+        ? "the same variation"
+        : weight + " kg";
+    const sides = target.unilateral ? " on both sides" : "";
     if (bounds && planned > 0 && weight !== null) {
       if (status === "increase" || status === "consider") {
         steps.push(
-          "Weight: increase from " +
-            weight +
-            " kg to " +
+          (status === "consider"
+            ? "Weight: if you had at least 2 reps left in both sessions, try "
+            : "Weight: use ") +
             base.targetWeight +
             " kg (+" +
             Number((base.targetWeight - weight).toFixed(1)) +
-            " kg). Use the heavier weight only with controlled technique and at least 2 reps in reserve.",
+            " kg). If the jump is too large for controlled reps, stay at " +
+            weight +
+            " kg.",
         );
         steps.push(
-          "Reps: rebuild within " +
+          "Reps: start near " +
             bounds.lower +
-            "–" +
+            " per set" +
+            sides +
+            ", then build back toward " +
             bounds.upper +
-            ", starting near " +
-            bounds.lower +
-            " on each set.",
+            " with controlled technique.",
         );
       } else if (status === "band") {
         steps.push(
-          "Resistance: try a slightly stronger band only after confirming the same band and tension in both sessions.",
+          "Resistance: try a slightly stronger band or more tension. Record the band and setup in exercise notes.",
         );
         steps.push(
-          "Reps: restart near " +
+          "Reps: start near " +
             bounds.lower +
-            " and build toward " +
+            " per set" +
+            sides +
+            ", then build back toward " +
             bounds.upper +
-            ".",
+            " with controlled technique.",
         );
       } else if (status === "variation") {
         steps.push(
-          "Variation: choose a harder version and log it under a distinct exercise name.",
+          "Variation: try a slightly harder version. Log it under a new exercise name to track it separately.",
         );
         steps.push(
-          "Reps: start near the lower end of the new variation’s range.",
+          "Reps: start near the lower end of the new variation’s range and build up with controlled technique.",
         );
       } else if (status === "repeat") {
+        steps.push("Resistance: keep " + resistance + ".");
         steps.push(
           "Reps: repeat " +
             bounds.upper +
-            " on every set at the same resistance, with at least 2 reps in reserve.",
+            " on every set" +
+            sides +
+            " on another day. Finish the last set with at least 2 reps left.",
         );
       } else if (status === "build" || status === "rebuilding") {
         steps.push(
-          "Reps: aim for one more total rep across your sets next time, within " +
+          "Reps: aim for one more total rep across your sets" +
+            sides +
+            ", within " +
             bounds.lower +
             "–" +
             bounds.upper +
-            ", while keeping technique controlled.",
+            " and with controlled technique.",
         );
-        steps.push(
-          "Weight: keep " +
-            (isBand(target)
-              ? "the same band"
-              : weight === 0
-                ? "the same variation"
-                : weight + " kg") +
-            " until every set reaches " +
-            bounds.upper +
-            " twice.",
-        );
+        steps.push("Resistance: keep " + resistance + ".");
       } else if (status === "hold") {
         steps.push(
-          "Resistance: keep the load steady; complete the planned sets with controlled technique before progressing.",
+          "Resistance: keep " +
+            resistance +
+            ". Complete every planned set with controlled technique and at least 2 reps left on the last set.",
         );
       }
-      steps.push(
-        "Sets: keep " +
-          planned +
-          ". Reaching the rep ceiling calls for a resistance change, not another set.",
-      );
+      steps.push("Sets: keep " + planned + ".");
     }
     return { ...base, status, title, message, steps };
   };
   if (!latest)
     return result(
       "new",
-      "Start recording",
-      "Log your working sets to build a progression history.",
+      "Log your first session",
+      "Save your working sets to see what to aim for next time.",
     );
   if (!bounds || !Number.isInteger(planned) || planned < 1)
     return result(
       "unknown",
       "Set a target",
-      "A rep range and planned set count are needed before suggesting progression.",
+      "Add a target rep range and planned set count to get a next-workout recommendation.",
     );
   if (weight === null)
     return result(
       "hold",
       "Compare the same load",
-      "Your latest sets use different loads. Repeat a consistent working weight before increasing it.",
+      "Your latest sets use different weights or have a missing weight. Use the same working weight for every set before increasing it.",
     );
   if (options.currentWeight != null && options.currentWeight !== weight)
     return result(
       "build",
       "Build at this weight",
-      "Your current load differs from the last session. Build toward " +
+      "You changed the weight. Build toward " +
         bounds.upper +
         " reps on all " +
         planned +
@@ -208,9 +211,9 @@ export function analyzeProgression(workouts, target, template, options = {}) {
     return result(
       "hold",
       "Complete the planned sets",
-      "Your latest session does not match the " +
+      "Your latest session has a different set count from the " +
         planned +
-        " planned sets. Complete them before increasing the load.",
+        " planned sets. Complete the full target before increasing resistance.",
     );
   const previousWeight = previous ? uniformWeight(previous.exercise) : null;
   const higherWeight =
@@ -226,27 +229,19 @@ export function analyzeProgression(workouts, target, template, options = {}) {
         previousWeight +
         " to " +
         weight +
-        " kg. Fewer reps can be expected after an increase. Keep " +
-        planned +
-        " sets and build within " +
+        " kg. A drop in reps is normal. Build back through " +
         bounds.lower +
         "–" +
         bounds.upper +
-        " reps. The previous increase recommendation is complete; a new one needs two qualifying sessions at this weight. If you repeatedly cannot reach " +
+        " reps before increasing again. If you repeatedly fall below " +
         bounds.lower +
-        " reps with controlled technique, reduce the load.",
+        " with controlled technique, reduce the weight.",
     );
   if (!atCeiling(latest))
     return result(
       "build",
       "Build reps",
-      "Keep " +
-        (isBand(target)
-          ? "the same band"
-          : weight === 0
-            ? "this variation"
-            : weight + " kg") +
-        " and work toward " +
+      "Work toward " +
         bounds.upper +
         " reps on all " +
         planned +
@@ -256,12 +251,14 @@ export function analyzeProgression(workouts, target, template, options = {}) {
   if (!previous || !atCeiling(previous))
     return result(
       "repeat",
-      "Repeat the result",
-      "You reached the rep ceiling once. Repeat " +
+      "Confirm the rep target",
+      "You reached " +
         bounds.upper +
         " reps on all " +
         planned +
-        " sets at the same resistance on another day.",
+        " sets" +
+        (target.unilateral ? " on both sides" : "") +
+        " in your latest session. Repeat this once before increasing resistance.",
     );
   const lastTwo = [latest, previous];
   if (
@@ -272,54 +269,46 @@ export function analyzeProgression(workouts, target, template, options = {}) {
     return result(
       "hold",
       "Keep this resistance",
-      "The rep target was reached twice, but the recorded last-set RIR is below 2. Repeat with controlled technique and more reps in reserve.",
+      "You reached the upper rep target twice, but had fewer than 2 reps left on the last set in at least one session. Repeat at this resistance until you have more room to progress.",
     );
   const missingEffort = lastTwo.some((entry) => !filled(entry.exercise.rir));
   if (isBand(target))
     return result(
       "band",
       "Consider a stronger band",
-      "The rep target was reached twice. If you used the same band and tension, with controlled technique and at least 2 reps left, try a stronger band or slightly more tension. Record the band in exercise notes.",
+      "You reached the upper rep target in two consecutive sessions on different days. Increase only if both used the same band and tension, with controlled technique and at least 2 reps left on the last set.",
     );
   if (weight === 0)
     return result(
       "variation",
       "Consider a harder variation",
-      "The rep target was reached twice. If technique was controlled and you had at least 2 reps left, try a harder variation and log it under a distinct exercise name.",
+      "You reached the upper rep target in two consecutive sessions on different days. Try a harder variation only if technique was controlled and you had at least 2 reps left on the last set in both sessions.",
     );
   const next = PLATES.find(([load]) => load > weight + 0.001)?.[0];
   if (!next)
     return result(
       "hold",
       "Review the next load",
-      "The rep target was reached twice, but no heavier load is listed in your plate guide. Review your equipment before increasing resistance.",
+      "You reached the upper rep target twice. Your plate guide has no heavier weight available; check your equipment for a suitable next step.",
     );
   base.targetWeight = next;
-  const jump = Number((next - weight).toFixed(1));
   return result(
     missingEffort ? "consider" : "increase",
     missingEffort
-      ? "Consider increasing weight to " + next + " kg"
-      : "Increase weight to " + next + " kg",
+      ? "Check effort before increasing"
+      : "Increase to " + next + " kg",
     "All " +
       planned +
-      " sets reached " +
+      " sets" +
+      (target.unilateral ? " on both sides" : "") +
+      " reached " +
       bounds.upper +
-      " reps in two consecutive sessions at " +
+      " reps at " +
       weight +
-      " kg. " +
+      " kg in two consecutive sessions on different days. " +
       (missingEffort
-        ? "RIR was not recorded for both sessions; increase only if technique was controlled and you had at least 2 reps left. "
-        : "Both sessions had at least 2 RIR on the last set. ") +
-      "Increase the weight from " +
-      weight +
-      " kg to " +
-      next +
-      " kg (+" +
-      jump +
-      " kg), then rebuild from " +
-      bounds.lower +
-      " reps. If the jump is too large, keep this load and build controlled reps first.",
+        ? "Last-set effort is missing for one or both sessions. Increase only if you had at least 2 reps left with controlled technique in each session; otherwise, repeat this weight and record your last-set RIR."
+        : "You had at least 2 reps left on the last set in both."),
   );
 }
 
