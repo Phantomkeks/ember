@@ -1911,6 +1911,11 @@ dialog p {
     margin-bottom: 16px;
 }
 
+.workout-basics + .session-card,
+.add-exercise + .session-card {
+    margin-top: 16px;
+}
+
 .session-card .checkbox-label,
 .session-card .detail-fields {
     margin-top: 18px;
