@@ -262,7 +262,7 @@ test("session tracking persists and resets when repeating", async ({ page }) => 
   await customWorkout(page);
   const warmup = page.locator("details").filter({ has: page.locator('summary', { hasText: 'Warm-Up' }) });
   await warmup.locator("summary").click();
-  await warmup.getByRole("checkbox", { name: "Completed" }).check();
+  await expect(warmup.getByRole("checkbox")).toHaveCount(0);
   const cardio = page.locator("details").filter({ has: page.locator('summary', { hasText: 'Cardio after workout' }) });
   await cardio.locator("summary").click();
   await page.getByRole("spinbutton", { name: "Rounds", exact: true }).fill("2");
@@ -271,14 +271,14 @@ test("session tracking persists and resets when repeating", async ({ page }) => 
   await saveWorkout(page);
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await warmup.locator("summary").click();
-  await expect(warmup.getByRole("checkbox", { name: "Completed" })).toBeChecked();
+  await expect(warmup.getByRole("checkbox")).toHaveCount(0);
   await cardio.locator("summary").click();
   await expect(page.getByRole("spinbutton", { name: "Rounds", exact: true })).toHaveValue("2");
   await expect(page.getByRole("textbox", { name: "Cardio notes" })).toHaveValue("Stepping jacks");
   await saveWorkout(page);
   await page.getByRole("button", { name: "Repeat workout" }).click();
   await warmup.locator("summary").click();
-  await expect(warmup.getByRole("checkbox", { name: "Completed" })).not.toBeChecked();
+  await expect(warmup.getByRole("checkbox")).toHaveCount(0);
   await cardio.locator("summary").click();
   await expect(page.getByRole("spinbutton", { name: "Rounds", exact: true })).toHaveValue("");
 });
