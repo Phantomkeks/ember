@@ -55,14 +55,14 @@ export function routineSection(kind, workout, editing = false) {
         (session.notes
           ? '<p class="preserve-lines">' + escape(session.notes) + "</p>"
           : "");
-  } else if (editing)
+  } else if (editing && kind !== "cooldown")
     body +=
       '<label class="checkbox-label"><input type="checkbox" data-session="' +
       kind +
       '" ' +
       (session[kind] ? "checked" : "") +
       "> Completed</label>";
-  else if (workout)
+  else if (workout && !editing && kind !== "cooldown")
     body += "<p>" + (session[kind] ? "Completed" : "Not recorded") + "</p>";
   return (
     '<details class="panel reference-card session-card"><summary>' +
