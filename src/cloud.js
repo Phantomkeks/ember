@@ -77,6 +77,7 @@ export async function synchronize(client, scope, userId) {
           template: item.template,
           phase: item.phase,
           exercises: item.exercises,
+          session: item.session || {},
           created_at: item.created_at,
           updated_at: item.updated_at,
         },

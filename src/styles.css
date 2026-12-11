@@ -1906,3 +1906,16 @@ dialog p {
         scroll-behavior: auto !important;
     }
 }
+
+.session-card {
+    margin-bottom: 16px;
+}
+
+.session-card .checkbox-label,
+.session-card .detail-fields {
+    margin-top: 18px;
+}
+
+.session-card textarea {
+    margin-top: 8px;
+}

@@ -112,3 +112,8 @@ create trigger workout_updated_at
     before update
     on public.workouts
     for each row execute function public.set_workout_updated_at();
+
+-- Optional session tracking; also upgrades existing installations.
+alter table public.workouts
+  add column if not exists session jsonb not null default '{}'::jsonb
+  check (jsonb_typeof(session) = 'object');

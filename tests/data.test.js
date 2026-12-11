@@ -209,3 +209,33 @@ test("frontend connection rejects secret keys and scopes accounts by project and
     accountScope({ url: "https://another.supabase.co" }, { id: "A" }),
   );
 });
+
+test("optional session tracking survives backups without changing strength totals", () => {
+  const draft = loggedWorkout();
+  draft.session = {
+    warmup: true,
+    cooldown: true,
+    rounds: "2",
+    effort: "8",
+    notes: "Stepping jacks",
+  };
+  const saved = prepareWorkout(draft);
+  assert.equal(setCount(saved), 1);
+  assert.equal(saved.session.rounds, 2);
+  const [restored] = validateBackup({
+    format: "ember-workouts",
+    version: 1,
+    workouts: [saved],
+  });
+  assert.deepEqual(restored.session, saved.session);
+  delete draft.session;
+  assert.equal(prepareWorkout(draft).session.warmup, false);
+  for (const session of [
+    { rounds: "1.5" },
+    { effort: "11" },
+    { warmup: "true" },
+    { notes: 42 },
+  ]) {
+    assert.throws(() => prepareWorkout({ ...draft, session }));
+  }
+});

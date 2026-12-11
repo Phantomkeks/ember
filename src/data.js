@@ -298,6 +298,44 @@ const numeric = (value, min, max, integer = false) =>
   (!integer || Number.isInteger(Number(value)));
 
 export function prepareWorkout(draft) {
+  const source = draft.session || {};
+  if (typeof source !== "object" || Array.isArray(source))
+    throw new Error("Invalid session details.");
+  for (const [field, min, max] of [
+    ["rounds", 0, 100],
+    ["effort", 1, 10],
+  ]) {
+    if (
+      source[field] != null &&
+      source[field] !== "" &&
+      !numeric(source[field], min, max, true)
+    )
+      throw new Error(
+        `Cardio ${field}: enter a whole number from ${min} to ${max}.`,
+      );
+  }
+  for (const field of ["warmup", "cooldown"]) {
+    if (source[field] != null && typeof source[field] !== "boolean")
+      throw new Error("Invalid completion status.");
+  }
+  if (
+    source.notes != null &&
+    (typeof source.notes !== "string" || source.notes.length > 10000)
+  )
+    throw new Error("Cardio notes must be text up to 10,000 characters.");
+  const session = {
+    warmup: source.warmup || false,
+    cooldown: source.cooldown || false,
+    rounds:
+      source.rounds == null || source.rounds === ""
+        ? ""
+        : Number(source.rounds),
+    effort:
+      source.effort == null || source.effort === ""
+        ? ""
+        : Number(source.effort),
+    notes: source.notes || "",
+  };
   if (!draft.name.trim()) throw new Error("Give your workout a name.");
   if (!validDate(draft.workout_date))
     throw new Error("Choose a valid workout date.");
@@ -353,6 +391,7 @@ export function prepareWorkout(draft) {
   return {
     ...draft,
     name: draft.name.trim(),
+    session,
     exercises,
     updated_at: new Date().toISOString(),
     created_at: draft.created_at || new Date().toISOString(),
