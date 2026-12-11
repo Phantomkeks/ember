@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
+import { PLANS } from "../../src/data.js";
+
+const plannedSets = (key, phase) =>
+  `${PLANS[key].exercises.reduce((total, exercise) => total + exercise[phase], 0)} sets`;
 
 async function openApp(page, path = "/") {
   await page.goto(path);
@@ -37,17 +41,17 @@ test("phone layout shows real A/B templates without invented history", async ({
   await openApp(page);
   await expect(
     page.getByRole("button", { name: /Start Workout A/ }),
-  ).toContainText("17 sets");
+  ).toContainText(plannedSets("A", "intro"));
   await expect(
     page.getByRole("button", { name: /Start Workout B/ }),
-  ).toContainText("19 sets");
+  ).toContainText(plannedSets("B", "intro"));
   await page.getByRole("button", { name: "Target", exact: true }).click();
   await expect(
     page.getByRole("button", { name: /Start Workout A/ }),
-  ).toContainText("21 sets");
+  ).toContainText(plannedSets("A", "target"));
   await expect(
     page.getByRole("button", { name: /Start Workout B/ }),
-  ).toContainText("25 sets");
+  ).toContainText(plannedSets("B", "target"));
   await page.setViewportSize({ width: 320, height: 740 });
   for (const name of ["Today", "History", "Plan", "Settings"]) {
     await page.getByRole("button", { name, exact: true }).last().click();

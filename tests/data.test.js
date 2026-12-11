@@ -24,18 +24,21 @@ function loggedWorkout() {
 }
 
 test("A/B templates preserve introductory and target totals and start without recorded reps", () => {
-  for (const [key, expected] of [
-    ["A", [17, 21]],
-    ["B", [19, 25]],
-  ]) {
-    for (const [i, phase] of ["intro", "target"].entries()) {
+  for (const [key, plan] of Object.entries(PLANS)) {
+    for (const phase of ["intro", "target"]) {
       const draft = newWorkout(key, phase);
       assert.equal(
         draft.exercises.reduce((n, item) => n + item.sets.length, 0),
-        expected[i],
+        plan.exercises.reduce((total, exercise) => total + exercise[phase], 0),
       );
       assert.equal(setCount(draft), 0);
       assert.equal(draft.exercises.length, PLANS[key].exercises.length);
+      draft.exercises.forEach((exercise, index) => {
+        const source = plan.exercises[index];
+        assert.equal(exercise.name, source.name);
+        assert.equal(exercise.sets.length, source[phase]);
+        assert.ok(exercise.sets.every((set) => set.weight === source.weight && set.reps === ""));
+      });
     }
   }
 });
@@ -53,7 +56,7 @@ test("saving requires actual reps, omits unfilled planned sets, and preserves fr
   const result = prepareWorkout(draft);
   assert.equal(result.exercises.length, 1);
   assert.equal(setCount(result), 1);
-  assert.equal(result.exercises[0].sets[0].weight, 12.4);
+  assert.equal(result.exercises[0].sets[0].weight, PLANS.A.exercises[1].weight);
   assert.equal(setCount(draft), 1);
 });
 test("unilateral sets require both sides and preserve bodyweight as zero", () => {
