@@ -1921,6 +1921,10 @@ dialog p {
     margin-top: 18px;
 }
 
+.session-card .detail-fields + label {
+    margin-top: 18px;
+}
+
 .session-card textarea {
     margin-top: 8px;
 }
