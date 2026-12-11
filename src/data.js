@@ -237,6 +237,7 @@ export function newExercise(source) {
     rest: "",
     guidance: source?.note || "",
     equipment: source?.equipment || "weight",
+    plannedSets: source?.sets || 1,
     suggestedRest: source?.rest || 90,
     range: source?.range || "",
     sets: [
@@ -336,6 +337,12 @@ export function prepareWorkout(draft) {
       throw new Error(
         "An exercise can contain up to " + WORKOUT_LIMITS.sets + " sets.",
       );
+    const plannedSets = Math.max(
+      item.sets.length,
+      Number(item.plannedSets) || 0,
+    );
+    if (!Number.isInteger(plannedSets) || plannedSets > WORKOUT_LIMITS.sets)
+      throw new Error("Invalid planned set count.");
     const active = item.sets.filter(
       (set) => set.reps !== "" || set.rightReps !== "",
     );
@@ -368,6 +375,7 @@ export function prepareWorkout(draft) {
     exercises.push({
       ...item,
       name: item.name.trim(),
+      plannedSets,
       rir: item.rir === "" ? "" : Number(item.rir),
       rest: item.rest === "" ? "" : Number(item.rest),
       sets,

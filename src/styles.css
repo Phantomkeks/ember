@@ -611,7 +611,7 @@ h1 {
     left: 50%;
     transform: translateX(-50%);
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     width: min(440px, calc(100% - 32px));
     padding: 7px;
     background: #25251feF;
@@ -2048,4 +2048,119 @@ dialog p {
     color: var(--orange);
     margin-bottom: 10px;
     min-height: 44px;
+}
+
+.notes-content > label + label {
+    margin-top: 16px;
+}
+
+.progression-explanation {
+    margin-bottom: 20px;
+}
+
+.progression-filters {
+    width: fit-content;
+    margin-bottom: 22px;
+}
+
+.progression-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 16px;
+}
+
+.progression-card {
+    padding: 22px;
+    min-width: 0;
+}
+
+.progression-card h2 {
+    font-size: 17px;
+    line-height: 1.5;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+}
+
+.progression-advice {
+    border-left: 2px solid var(--orange);
+    padding: 12px 14px;
+    background: #ff7a3208;
+    margin: 16px 0;
+}
+
+.progression-advice h3 {
+    font-size: 13px;
+    font-weight: 550;
+    color: var(--orange);
+}
+
+.progression-advice p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+    margin-top: 6px;
+}
+
+
+
+.progression-advice.ready {
+    border-color: #b3d69a;
+}
+
+.progression-advice.ready h3 {
+    color: #b3d69a;
+}
+
+.recent-progress-label {
+    margin: 20px 0 10px;
+}
+
+.progression-results {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.progression-results button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 7px 12px;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding: 14px 0;
+    font-size: 11px;
+}
+
+.progression-results strong {
+    color: #f3f1e9;
+    font-weight: 500;
+}
+
+.progression-results small {
+    grid-column: 1 / -1;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.progression-guide {
+    margin-bottom: 20px;
+}
+
+.next-workout-label {
+    margin-top: 16px !important;
+}
+
+.progression-steps {
+    padding-left: 18px;
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.progression-steps li + li {
+    margin-top: 8px;
 }

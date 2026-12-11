@@ -1,0 +1,219 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  PLANS,
+  newWorkout,
+  prepareWorkout,
+  validateBackup,
+} from "../src/data.js";
+import {
+  analyzeProgression,
+  progressionReport,
+  repBounds,
+} from "../src/progression.js";
+
+const target = PLANS.B.exercises.find(
+  (item) => item.name === "Dumbbell bench press",
+);
+function session(date, { reps = 12, weight = 14.9, rir = 2, sets = 3 } = {}) {
+  const draft = newWorkout("B");
+  draft.workout_date = date;
+  draft.exercises = [draft.exercises.find((item) => item.name === target.name)];
+  const item = draft.exercises[0];
+  item.rir = rir;
+  item.sets.forEach((set, index) => {
+    set.reps = index < sets ? reps : "";
+    set.weight = weight;
+  });
+  return prepareWorkout(draft);
+}
+const pair = () => [session("2026-12-01"), session("2026-12-04")];
+
+test("two ceiling sessions with enough RIR suggest the next available load without changing logs", () => {
+  const workouts = pair();
+  const before = structuredClone(workouts);
+  const advice = analyzeProgression(workouts, target, "B");
+  assert.equal(advice.status, "increase");
+  assert.equal(advice.targetWeight, 17.4);
+  assert.match(advice.message, /two consecutive sessions on different days/);
+  assert.deepEqual(workouts, before);
+});
+
+test("reps build first, then one ceiling result must be repeated", () => {
+  const workouts = [session("2026-12-01", { reps: 10 })];
+  assert.equal(analyzeProgression(workouts, target, "B").status, "build");
+  workouts.push(session("2026-12-04"));
+  assert.equal(analyzeProgression(workouts, target, "B").status, "repeat");
+});
+
+test("an intervening failure, load change or incomplete session prevents an increase", () => {
+  const workouts = pair();
+  workouts.splice(1, 0, session("2026-12-02", { reps: 10 }));
+  assert.equal(analyzeProgression(workouts, target, "B").status, "repeat");
+  assert.equal(
+    analyzeProgression(
+      [session("2026-12-01", { weight: 12.4 }), session("2026-12-04")],
+      target,
+      "B",
+    ).status,
+    "repeat",
+  );
+  const partial = session("2026-12-06", { sets: 2 });
+  assert.equal(partial.exercises[0].plannedSets, 3);
+  assert.equal(
+    analyzeProgression([...pair(), partial], target, "B").status,
+    "hold",
+  );
+  const restored = validateBackup({
+    format: "ember-workouts",
+    version: 1,
+    workouts: [partial],
+  })[0];
+  assert.equal(restored.exercises[0].plannedSets, 3);
+});
+
+test("mixed weights, changed planned sets and changed ranges cannot qualify", () => {
+  const workouts = pair();
+  workouts[1].exercises[0].sets[1].weight = 12.4;
+  assert.equal(analyzeProgression(workouts, target, "B").status, "hold");
+  assert.equal(
+    analyzeProgression(pair(), { ...target, sets: 4 }, "B").status,
+    "hold",
+  );
+  const changed = pair();
+  changed[0].exercises[0].range = "10–15";
+  assert.equal(analyzeProgression(changed, target, "B").status, "repeat");
+});
+
+test("missing RIR makes the recommendation conditional and low RIR holds the load", () => {
+  const workouts = pair();
+  workouts[0].exercises[0].rir = "";
+  assert.equal(analyzeProgression(workouts, target, "B").status, "consider");
+  workouts[1].exercises[0].rir = 1;
+  assert.equal(analyzeProgression(workouts, target, "B").status, "hold");
+});
+
+test("both sides of unilateral exercises must reach the ceiling", () => {
+  const unilateral = { ...target, unilateral: true };
+  const workouts = pair();
+  workouts.forEach((workout) => {
+    const item = workout.exercises[0];
+    item.unilateral = true;
+    item.sets.forEach((set) => {
+      set.rightReps = 12;
+    });
+  });
+  workouts[1].exercises[0].sets[2].rightReps = 11;
+  assert.equal(analyzeProgression(workouts, unilateral, "B").status, "build");
+  workouts[1].exercises[0].sets[2].rightReps = 12;
+  assert.equal(
+    analyzeProgression(workouts, unilateral, "B").status,
+    "increase",
+  );
+});
+
+test("bands and bodyweight suggest resistance or variation changes instead of kilograms", () => {
+  for (const equipment of ["band", "weight"]) {
+    const workouts = pair();
+    workouts.forEach((workout) => {
+      const item = workout.exercises[0];
+      item.equipment = equipment;
+      item.sets.forEach((set) => {
+        set.weight = 0;
+      });
+    });
+    const advice = analyzeProgression(workouts, { ...target, equipment }, "B");
+    assert.equal(advice.status, equipment === "band" ? "band" : "variation");
+    assert.equal(advice.targetWeight, null);
+  }
+});
+
+test("same-day sessions, other plans, edited workouts and future dates do not count as milestones", () => {
+  assert.equal(
+    analyzeProgression(
+      [session("2026-12-04"), session("2026-12-04")],
+      target,
+      "B",
+    ).status,
+    "repeat",
+  );
+  const workouts = pair();
+  workouts[0].template = "A";
+  assert.equal(analyzeProgression(workouts, target, "B").status, "repeat");
+  const records = pair();
+  assert.equal(
+    analyzeProgression(records, target, "B", { excludeId: records[1].id })
+      .status,
+    "repeat",
+  );
+  assert.equal(
+    analyzeProgression(records, target, "B", { beforeDate: "2026-12-02" })
+      .status,
+    "repeat",
+  );
+  assert.equal(
+    analyzeProgression(pair(), target, "B", { currentWeight: 17.4 }).status,
+    "build",
+  );
+});
+
+test("report supports old saved plans and does not infer targets for unknown custom exercises", () => {
+  const workouts = pair();
+  workouts.forEach((workout) => {
+    delete workout.exercises[0].plannedSets;
+  });
+  const report = progressionReport(workouts);
+  assert.equal(report.length, 1);
+  assert.equal(report[0].analysis.status, "increase");
+  workouts.forEach((workout) => {
+    workout.template = null;
+    workout.exercises[0].range = "";
+  });
+  assert.equal(progressionReport(workouts)[0].analysis.status, "unknown");
+  assert.equal(analyzeProgression([], target, "B").status, "new");
+});
+
+test("rep targets accept plan formats and reject unbounded or reversed ranges", () => {
+  assert.deepEqual(repBounds("10–15 / side"), { lower: 10, upper: 15 });
+  assert.deepEqual(repBounds("12-15"), { lower: 12, upper: 15 });
+  assert.equal(repBounds("AMRAP"), null);
+  assert.equal(repBounds("15–8"), null);
+});
+
+test("next-workout guidance distinguishes reps, resistance and sets", () => {
+  const ready = analyzeProgression(pair(), target, "B");
+  assert.ok(ready.steps.join(" ").includes("Weight: use 17.4 kg (+2.5 kg)"));
+  assert.match(
+    ready.steps.join(" "),
+    /Reps: start near 8 per set, then build back toward 12/,
+  );
+  assert.match(ready.steps.join(" "), /Sets: keep 3/);
+  const building = analyzeProgression(
+    [session("2026-12-01", { reps: 10 })],
+    target,
+    "B",
+  );
+  assert.match(building.steps.join(" "), /one more total rep/);
+  assert.equal(building.targetWeight, null);
+});
+
+test("a heavier session with fewer reps clears the completed progression recommendation", () => {
+  const workouts = [
+    ...pair(),
+    session("2026-12-07", { weight: 17.4, reps: 9 }),
+  ];
+  const advice = analyzeProgression(workouts, target, "B");
+  assert.equal(advice.status, "rebuilding");
+  assert.equal(advice.targetWeight, null);
+  assert.match(advice.message, /A drop in reps is normal/);
+  assert.match(advice.steps.join(" "), /Resistance: keep 17.4 kg/);
+  assert.doesNotMatch(advice.steps.join(" "), /Weight: use/);
+  assert.equal(progressionReport(workouts).length, 0);
+  workouts.push(session("2026-12-08", { weight: 17.4, reps: 10 }));
+  assert.equal(progressionReport(workouts).length, 0);
+  workouts.push(session("2026-12-10", { weight: 17.4, reps: 12 }));
+  assert.equal(progressionReport(workouts).length, 0);
+  workouts.push(session("2026-12-13", { weight: 17.4, reps: 12 }));
+  assert.equal(progressionReport(workouts)[0].analysis.status, "increase");
+  assert.equal(progressionReport(workouts)[0].analysis.targetWeight, 19.9);
+});

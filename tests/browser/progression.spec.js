@@ -1,0 +1,213 @@
+import { test, expect } from "@playwright/test";
+import { PLANS, newWorkout, prepareWorkout } from "../../src/data.js";
+
+const source = PLANS.B.exercises.find(
+  (item) => item.name === "Dumbbell bench press",
+);
+function record(daysAgo, partial = false) {
+  const draft = newWorkout("B");
+  const date = new Date();
+  date.setDate(date.getDate() - daysAgo);
+  draft.workout_date = [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+  draft.exercises = [draft.exercises.find((item) => item.name === source.name)];
+  draft.exercises[0].rir = 2;
+  draft.exercises[0].sets.forEach((set, index) => {
+    set.reps = partial && index === source.sets - 1 ? "" : 12;
+    set.weight = 14.9;
+  });
+  return prepareWorkout(draft);
+}
+async function seed(page, workouts) {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Make every/ })).toBeVisible();
+  await page.evaluate(async (payloads) => {
+    const db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open("ember-journal", 1);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("workouts", "readwrite");
+      for (const payload of payloads)
+        tx.objectStore("workouts").put({
+          key: "device:" + payload.id,
+          id: payload.id,
+          scope: "device",
+          payload,
+          dirty: true,
+          deleted: false,
+          revision: crypto.randomUUID(),
+        });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, workouts);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /Make every/ })).toBeVisible();
+}
+async function openReport(page) {
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("button", { name: "Progression", exact: true })
+    .click();
+}
+
+test("progression report shows evidence, filters plans and opens saved sessions", async ({
+  page,
+}) => {
+  await seed(page, [record(6), record(3)]);
+  await openReport(page);
+  await expect(
+    page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("button", { name: "Progression", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    page.getByRole("heading", { name: "Progression." }),
+  ).toBeVisible();
+  const card = page.getByRole("region", { name: source.name + " progression" });
+  await expect(
+    card.getByRole("heading", { name: "Increase to 17.4 kg", exact: true }),
+  ).toBeVisible();
+  await expect(card.locator(".progression-results li")).toHaveCount(2);
+  await expect(card).toContainText(
+    "at least 2 reps left on the last set in both",
+  );
+  await page
+    .getByRole("group", { name: "Filter progression" })
+    .getByRole("button", { name: "A", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "No exercises for this filter." }),
+  ).toBeVisible();
+  await page
+    .getByRole("group", { name: "Filter progression" })
+    .getByRole("button", { name: "B", exact: true })
+    .click();
+  await page.setViewportSize({ width: 320, height: 740 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await card.locator(".progression-results button").first().click();
+  await expect(
+    page.getByRole("button", { name: "Repeat workout", exact: true }),
+  ).toBeVisible();
+});
+
+test("progression has its own tab and keeps the workout draft intact", async ({
+  page,
+}) => {
+  await seed(page, [record(6), record(3)]);
+  await page.getByRole("button", { name: /Start Workout B/ }).click();
+  const card = page.locator('[data-exercise-card="1"]');
+  await expect(card.locator(".exercise-progression")).toHaveCount(0);
+  await expect(card.locator('[data-set="0"][data-field="weight"]')).toHaveValue(
+    String(source.weight),
+  );
+  for (let i = 0; i < source.sets; i++)
+    await card
+      .locator('[data-set="' + i + '"][data-field="weight"]')
+      .fill("17.4");
+  await card.locator(".exercise-notes > summary").click();
+  await expect(card.getByLabel("Target rep range")).toHaveValue(source.range);
+  await card.getByLabel("Target rep range").fill("6–10");
+  await openReport(page);
+  await expect(
+    page.getByRole("heading", { name: "Progression." }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Today", exact: true }).last().click();
+  await page.getByRole("button", { name: /Continue Workout B/ }).click();
+  await expect(
+    page.locator(
+      '[data-exercise-card="1"] [data-set="0"][data-field="weight"]',
+    ),
+  ).toHaveValue("17.4");
+  await expect(card.getByLabel("Target rep range")).toHaveValue("6–10");
+});
+
+test("incomplete most recent sessions cannot recommend a load increase", async ({
+  page,
+}) => {
+  await seed(page, [record(9), record(6), record(3, true)]);
+  await openReport(page);
+  const card = page.getByRole("region", { name: source.name + " progression" });
+  await expect(
+    card.getByRole("heading", {
+      name: "Complete the planned sets",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(card.locator(".progression-results li")).toHaveCount(3);
+});
+
+test("empty report explains how to start", async ({ page }) => {
+  await page.goto("/");
+  await openReport(page);
+  await expect(
+    page.getByRole("heading", { name: "Start your progression history." }),
+  ).toBeVisible();
+  await expect(page.locator(".progression-explanation")).toContainText(
+    "Progressive overload means gradually increasing the challenge as you get stronger.",
+  );
+});
+
+test("report explains the next workout and clears an increase prompt after heavier lifting", async ({
+  page,
+}) => {
+  await seed(page, [record(9), record(6)]);
+  await openReport(page);
+  let card = page.getByRole("region", { name: source.name + " progression" });
+  await expect(card.locator(".progression-steps")).toContainText(
+    "Weight: use 17.4 kg (+2.5 kg)",
+  );
+  await expect(card.locator(".progression-steps")).toContainText(
+    "Reps: start near 8 per set, then build back toward 12",
+  );
+  await expect(card.locator(".progression-steps")).toContainText(
+    "Sets: keep 3",
+  );
+  await page.locator(".progression-guide > summary").click();
+  await expect(page.locator(".progression-guide")).toContainText(
+    "Keep your planned set count.",
+  );
+  await expect(page.locator(".progression-guide")).toContainText(
+    "2 reps in reserve (RIR): you could do two more controlled reps.",
+  );
+  const heavier = record(3);
+  heavier.exercises[0].sets.forEach((set) => {
+    set.weight = 17.4;
+    set.reps = 9;
+  });
+  await seed(page, [heavier]);
+  await openReport(page);
+  card = page.getByRole("region", { name: source.name + " progression" });
+  await expect(card).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "No progression to act on." }),
+  ).toBeVisible();
+  const first = record(2);
+  first.exercises[0].sets.forEach((set) => {
+    set.weight = 17.4;
+    set.reps = 12;
+  });
+  await seed(page, [first]);
+  await openReport(page);
+  await expect(card).toHaveCount(0);
+  const second = record(1);
+  second.exercises[0].sets.forEach((set) => {
+    set.weight = 17.4;
+    set.reps = 12;
+  });
+  await seed(page, [second]);
+  await openReport(page);
+  await expect(
+    card.getByRole("heading", { name: "Increase to 19.9 kg", exact: true }),
+  ).toBeVisible();
+});
