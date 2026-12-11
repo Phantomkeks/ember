@@ -4,6 +4,7 @@ import { PLANS, newWorkout, prepareWorkout } from "../../src/data.js";
 for (const key of ["A", "B"]) {
   test(`Workout ${key} shows technique notes for every exercise before and after saving`, async ({
     page,
+    context,
   }) => {
     await page.goto("/");
     await page
@@ -11,6 +12,9 @@ for (const key of ["A", "B"]) {
       .click();
     const cards = page.locator(".exercise-card");
     await expect(cards.locator(".guidance")).toHaveCount(
+      PLANS[key].exercises.length,
+    );
+    await expect(cards.locator(".exercise-illustration")).toHaveCount(
       PLANS[key].exercises.length,
     );
     for (const card of await cards.all()) {
@@ -28,6 +32,7 @@ for (const key of ["A", "B"]) {
     await page.setViewportSize({ width: 320, height: 740 });
     for (const card of await saved.all()) {
       await card.getByText("Plan notes", { exact: true }).click();
+      await expect(card.getByRole("img")).toBeVisible();
       await expect(card.locator(".guidance p").first()).toBeVisible();
       await expect(card.locator(".guidance")).toContainText(
         "Stop for sharp or joint pain.",
@@ -37,7 +42,11 @@ for (const key of ["A", "B"]) {
       await session.locator(":scope > summary").click();
       const moves = session.locator(".routine-list li");
       await expect(moves.locator(".guidance")).toHaveCount(await moves.count());
+      await expect(moves.locator(".exercise-illustration")).toHaveCount(
+        await moves.count(),
+      );
       await moves.first().getByText("Plan notes", { exact: true }).click();
+      await expect(moves.first().getByRole("img")).toBeVisible();
       await expect(moves.first().locator(".guidance p").first()).toBeVisible();
     }
     expect(
@@ -45,6 +54,18 @@ for (const key of ["A", "B"]) {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller)
+        await new Promise((resolve) =>
+          navigator.serviceWorker.addEventListener(
+            "controllerchange",
+            resolve,
+            { once: true },
+          ),
+        );
+    });
+    await context.setOffline(true);
     await page.reload();
     await page
       .locator(".workout-row")
@@ -54,6 +75,8 @@ for (const key of ["A", "B"]) {
     await expect(saved.locator(".guidance")).toHaveCount(
       PLANS[key].exercises.length,
     );
+    await saved.first().getByText("Plan notes", { exact: true }).click();
+    await expect(saved.first().getByRole("img")).toBeVisible();
   });
 }
 
@@ -87,6 +110,9 @@ test("existing saves receive current notes when old guidance is stale or missing
   await page.getByRole("button", { name: /Previous plan/ }).click();
   const cards = page.locator(".saved-exercise");
   await cards.first().getByText("Plan notes", { exact: true }).click();
+  await expect(
+    cards.first().getByRole("img", { name: /Goblet squat:/ }),
+  ).toBeVisible();
   await expect(cards.first()).toContainText(
     "Keep heels down and knees tracking with your toes",
   );
@@ -119,15 +145,18 @@ test("notes follow exercise names in custom workouts and clear when renamed", as
   const name = page.getByRole("textbox", { name: "Exercise 1 name" });
   await name.fill("  GOBLET SQUAT  ");
   await card.getByText("Plan notes", { exact: true }).click();
+  await expect(card.getByRole("img", { name: /GOBLET SQUAT/ })).toBeVisible();
   await expect(card.locator(".guidance")).toContainText(
     "Hold one weight close to your chest",
   );
   await name.fill("Dead bug");
   await card.getByText("Plan notes", { exact: true }).click();
+  await expect(card.getByRole("img", { name: /Dead bug:/ })).toBeVisible();
   await expect(card.locator(".guidance")).toContainText(
     "extend the opposite arm and leg",
   );
   await expect(card.locator(".guidance")).not.toContainText("Hold one weight");
   await name.fill("My custom movement");
   await expect(card.getByText("Plan notes", { exact: true })).toHaveCount(0);
+  await expect(card.locator(".exercise-illustration")).toHaveCount(0);
 });

@@ -1,5 +1,6 @@
 import { PLANS, CARDIO_GUIDANCE, exerciseGuidance } from "./data.js";
 import { MOVEMENT_SAFETY } from "./exercise-guidance.js";
+import { exerciseIllustration } from "./exercise-illustrations.js";
 const routines = {
   warmup: [
     ["Arm Circles & Horizontal Swings", "10 reps each"],
@@ -37,12 +38,12 @@ const escape = (value) =>
 export function planNotes(item, template = null) {
   const guidance = exerciseGuidance(item, template);
   return guidance
-    ? `<details class="guidance"><summary>Plan notes</summary><p>${escape(guidance)}</p><p>${MOVEMENT_SAFETY}</p></details>`
+    ? `<details class="guidance"><summary>Plan notes</summary>${exerciseIllustration(item.name, template)}<p>${escape(guidance)}</p><p>${MOVEMENT_SAFETY}</p></details>`
     : "";
 }
 
-function routineItem(name, prescription = "") {
-  return `<li><div><strong>${escape(name)}</strong>${prescription ? `<small>${escape(prescription)}</small>` : ""}${planNotes({ name })}</div></li>`;
+function routineItem(name, prescription = "", template = null) {
+  return `<li><div><strong>${escape(name)}</strong>${prescription ? `<small>${escape(prescription)}</small>` : ""}${planNotes({ name }, template)}</div></li>`;
 }
 
 export function routineSection(kind, workout, editing = false) {
@@ -55,13 +56,15 @@ export function routineSection(kind, workout, editing = false) {
   let body =
     (routines[kind]
       ? '<ul class="routine-list">' +
-        routines[kind].map(([name, text]) => routineItem(name, text)).join("") +
+        routines[kind]
+          .map(([name, text]) => routineItem(name, text, workout?.template))
+          .join("") +
         "</ul>"
       : "") ||
     (PLANS[workout?.template]
       ? '<ul class="routine-list">' +
         PLANS[workout.template].cardio
-          .map((name) => routineItem(name))
+          .map((name) => routineItem(name, "", workout.template))
           .join("") +
         "</ul>"
       : "<p>Record your chosen cardio activity below.</p>");
@@ -75,7 +78,7 @@ export function routineSection(kind, workout, editing = false) {
               "<div><h3>After Workout " +
               key +
               "</h3><ol>" +
-              plan.cardio.map((name) => routineItem(name)).join("") +
+              plan.cardio.map((name) => routineItem(name, "", key)).join("") +
               "</ol></div>",
           )
           .join("") +
