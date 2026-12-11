@@ -9,6 +9,7 @@ import {
   prepareWorkout,
   setCount,
   previousExercise,
+  sortedWorkouts,
   validateBackup,
   WORKOUT_LIMITS,
 } from "../src/data.js";
@@ -22,6 +23,177 @@ function loggedWorkout() {
   draft.exercises[0].sets[0].weight = "12.4";
   return prepareWorkout(draft);
 }
+
+test("new workouts have independent exercise and set IDs and do not mutate templates", () => {
+  const original = structuredClone(PLANS);
+  const first = newWorkout("A");
+  const second = newWorkout("A");
+  const ids = [first, second].flatMap((workout) => [
+    workout.id,
+    ...workout.exercises.flatMap((exercise) => [
+      exercise.id,
+      ...exercise.sets.map((set) => set.id),
+    ]),
+  ]);
+  assert.equal(new Set(ids).size, ids.length);
+  first.exercises[0].sets[0].weight = 999;
+  first.exercises[0].name = "Changed";
+  assert.deepEqual(PLANS, original);
+  assert.equal(
+    second.exercises[0].sets[0].weight,
+    original.A.exercises[0].weight,
+  );
+});
+
+test("saving validates workout name, date and logged exercise names", () => {
+  for (const [field, value, message] of [
+    ["name", "   ", /workout a name/],
+    ["workout_date", "2026-02-30", /valid workout date/],
+  ]) {
+    assert.throws(
+      () => prepareWorkout({ ...loggedWorkout(), [field]: value }),
+      message,
+    );
+  }
+  const draft = loggedWorkout();
+  draft.exercises[0].name = "   ";
+  assert.throws(() => prepareWorkout(draft), /logged exercise a name/);
+});
+
+test("saving normalizes values without changing the draft or its creation time", () => {
+  const draft = loggedWorkout();
+  draft.name = "  Strength  ";
+  draft.exercises[0].name = "  Bench press  ";
+  draft.exercises[0].sets[0].reps = "12";
+  draft.exercises[0].sets[0].weight = "12.4";
+  draft.exercises[0].sets.push({
+    id: crypto.randomUUID(),
+    reps: "",
+    rightReps: "",
+    weight: "12.4",
+  });
+  draft.created_at = "2026-01-01T12:00:00.000Z";
+  const original = structuredClone(draft);
+  const saved = prepareWorkout(draft);
+  assert.deepEqual(draft, original);
+  assert.equal(saved.id, draft.id);
+  assert.equal(saved.created_at, draft.created_at);
+  assert.ok(Number.isFinite(Date.parse(saved.updated_at)));
+  assert.equal(saved.name, "Strength");
+  assert.equal(saved.exercises[0].name, "Bench press");
+  assert.equal(saved.exercises[0].sets.length, 1);
+  assert.equal(saved.exercises[0].sets[0].reps, 12);
+  assert.equal(saved.exercises[0].sets[0].weight, 12.4);
+});
+
+test("numeric limits reject invalid logged values and allow boundary values", () => {
+  for (const [field, values, message] of [
+    ["reps", [0, -1, 1001, 1.5, "no reps", Infinity], /whole reps/],
+    ["weight", [-1, 1001, "no weight", Infinity], /weight/],
+    ["rir", [-1, 11, 1.5], /RIR/],
+    ["rest", [-1, 3601, 1.5], /whole seconds/],
+  ]) {
+    for (const value of values) {
+      const draft = loggedWorkout();
+      const exercise = draft.exercises[0];
+      (field === "rir" || field === "rest" ? exercise : exercise.sets[0])[
+        field
+      ] = value;
+      assert.throws(() => prepareWorkout(draft), message, `${field}: ${value}`);
+    }
+  }
+  for (const [reps, weight, rir, rest] of [
+    [1, 0, 0, 0],
+    [1000, 1000, 10, 3600],
+  ]) {
+    const draft = loggedWorkout();
+    Object.assign(draft.exercises[0], { rir, rest });
+    Object.assign(draft.exercises[0].sets[0], { reps, weight });
+    const saved = prepareWorkout(draft).exercises[0];
+    assert.deepEqual(
+      [saved.sets[0].reps, saved.sets[0].weight, saved.rir, saved.rest],
+      [reps, weight, rir, rest],
+    );
+  }
+});
+
+test("history sorts by workout date then creation time without reordering its input", () => {
+  const earlier = {
+    ...loggedWorkout(),
+    workout_date: "2026-11-01",
+    created_at: "2026-12-01T12:00:00.000Z",
+  };
+  const later = {
+    ...loggedWorkout(),
+    workout_date: "2026-11-02",
+    created_at: "2026-11-02T12:00:00.000Z",
+  };
+  const tie = {
+    ...loggedWorkout(),
+    workout_date: "2026-11-02",
+    created_at: "2026-11-02T13:00:00.000Z",
+  };
+  const workouts = [earlier, later, tie];
+  assert.deepEqual(sortedWorkouts(workouts), [tie, later, earlier]);
+  assert.deepEqual(workouts, [earlier, later, tie]);
+  assert.equal(previousExercise(workouts, "Unknown exercise"), null);
+  assert.equal(previousExercise([], "Bench press"), null);
+});
+
+test("backup import rejects malformed structures and oversized text", () => {
+  const backup = (workouts) => ({
+    format: "ember-workouts",
+    version: 1,
+    workouts,
+  });
+  assert.deepEqual(validateBackup(backup([])), []);
+  for (const value of [
+    null,
+    {},
+    { ...backup([]), version: 2 },
+    backup({}),
+    backup(Array(10001).fill(null)),
+  ])
+    assert.throws(() => validateBackup(value), /Ember JSON backup/);
+  for (const change of [
+    { id: "invalid" },
+    { name: "x".repeat(161) },
+    { comment: "x".repeat(10001) },
+    { exercises: null },
+    { exercises: [null] },
+    { exercises: [{ ...loggedWorkout().exercises[0], sets: null }] },
+    { exercises: [{ ...loggedWorkout().exercises[0], unilateral: "true" }] },
+    { workout_date: "2026-02-30" },
+  ]) {
+    assert.throws(
+      () => validateBackup(backup([{ ...loggedWorkout(), ...change }])),
+      /invalid/,
+    );
+  }
+});
+
+test("older backups restore with defaults and preserve valid timestamps", () => {
+  const workout = loggedWorkout();
+  delete workout.session;
+  workout.template = "retired";
+  workout.phase = "retired";
+  const [restored] = validateBackup({
+    format: "ember-workouts",
+    version: 1,
+    workouts: [workout],
+  });
+  assert.equal(restored.created_at, workout.created_at);
+  assert.equal(restored.template, null);
+  assert.equal(restored.phase, "custom");
+  assert.deepEqual(restored.session, {
+    warmup: false,
+    cooldown: false,
+    rounds: "",
+    effort: "",
+    notes: "",
+  });
+  assert.deepEqual(restored.exercises, workout.exercises);
+});
 
 test("A/B templates use configured sets and weights without recorded reps", () => {
   for (const [key, plan] of Object.entries(PLANS)) {

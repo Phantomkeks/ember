@@ -894,23 +894,78 @@ input[type='checkbox'] {
 }
 
 .guidance {
-    text-align: right;
-    max-width: 70%;
+    margin: 7px 0 13px;
+    text-align: left;
+    overflow-wrap: anywhere;
 }
 
 .guidance summary {
     color: var(--orange);
-    min-height: 30px;
-    line-height: 30px;
-    font-size: 11px;
+    min-height: 44px;
+    line-height: 44px;
+    font-size: 12px;
     cursor: pointer;
 }
 
 .guidance p {
     color: var(--muted);
+    font-size: 13px;
     line-height: 1.7;
     padding-bottom: 9px;
     text-align: left;
+}
+
+.guidance p + p {
+    margin-top: 5px;
+}
+
+.exercise-illustration {
+    display: block;
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    margin: 4px 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #ffffff03;
+}
+
+.exercise-illustration path,
+.exercise-illustration circle {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.movement-person {
+    stroke: #e3ddcc;
+    stroke-width: 3.5;
+}
+
+.movement-person .far-limb {
+    opacity: 0.45;
+}
+
+.movement-equipment,
+.movement-arrow {
+    stroke: var(--orange);
+    stroke-width: 2.5;
+}
+
+.movement-support {
+    stroke: var(--muted);
+    stroke-width: 2.5;
+}
+
+.movement-ground {
+    stroke: var(--border);
+    stroke-width: 1;
+}
+
+.exercise-illustration text {
+    fill: var(--muted);
+    font-size: 10px;
+    font-family: inherit;
 }
 
 .previous-result {

@@ -267,6 +267,47 @@ test("a local edit during an in-flight sync remains queued and reaches the serve
     .toBe(13);
   await expect(page.locator("#connection-label")).toHaveText("Cloud connected");
 });
+test("offline deletions survive reload and reach the cloud after a failed sync", async ({
+  page,
+  context,
+}) => {
+  const backend = await mockSupabase(page);
+  await page.goto("/");
+  await configure(page);
+  await signIn(page);
+  await logWorkout(page, "Delete offline");
+  await expect.poll(() => backend.rows.size).toBe(1);
+  await expect(page.locator("#connection-label")).toHaveText("Cloud connected");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Delete workout" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.locator(".workout-row")).toHaveCount(0);
+  expect(backend.rows.size).toBe(1);
+
+  // Reload online with a failing backend to prove the queued deletion is durable.
+  backend.fail = true;
+  await context.setOffline(false);
+  await page.reload();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(page.locator("#cloud-status")).toContainText(
+    "supabase/schema.sql",
+  );
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  await expect(page.locator(".workout-row")).toHaveCount(0);
+  expect(backend.rows.size).toBe(1);
+
+  backend.fail = false;
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Sync now" }).click();
+  await expect.poll(() => backend.rows.size).toBe(0);
+  await expect(page.locator("#connection-label")).toHaveText("Cloud connected");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /Make every/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Delete offline/ }),
+  ).toHaveCount(0);
+});
+
 test("account creation explains email confirmation", async ({ page }) => {
   await mockSupabase(page);
   await page.goto("/");

@@ -9,6 +9,26 @@ npm ci
 npm run dev
 ```
 
+## Tests
+
+`npm test` runs the fast Node unit tests for workout validation, history ordering,
+backup compatibility, connection settings, and timer calculations. Both checks and
+deployments run these tests; new `tests/*.test.js` files are picked up automatically.
+
+For browser checks, install Chromium once and run:
+
+```sh
+npx playwright install chromium
+npm run test:e2e -- --grep-invert "captures the phone and desktop previews"
+```
+
+The browser suite builds and serves the production app and covers workout editing,
+draft recovery, backups, rest timers, offline use, and cloud sync with a mocked
+Supabase backend. The check workflow runs it in Chromium with one worker and
+excludes preview screenshots. Deployments run unit tests and a build, keeping
+browser installation and browser tests out of the deployment job. Running
+`npm run test:e2e` without the filter also refreshes the images in `docs/`.
+
 ## Deploy to GitHub Pages
 
 1. In the repository’s **Settings → Pages**, select **GitHub Actions** as the source.

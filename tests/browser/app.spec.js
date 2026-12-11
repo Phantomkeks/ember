@@ -267,14 +267,14 @@ test("session tracking persists and resets when repeating", async ({
   const warmup = page
     .locator("details")
     .filter({ has: page.locator("summary", { hasText: "Warm-Up" }) });
-  await warmup.locator("summary").click();
+  await warmup.locator(":scope > summary").click();
   await expect(warmup.getByRole("checkbox")).toHaveCount(0);
   const cardio = page
     .locator("details")
     .filter({
       has: page.locator("summary", { hasText: "Cardio after workout" }),
     });
-  await cardio.locator("summary").click();
+  await cardio.locator(":scope > summary").click();
   await page.getByRole("spinbutton", { name: "Rounds", exact: true }).fill("2");
   await page.getByRole("spinbutton", { name: "Effort (1–10)" }).fill("8");
   await page
@@ -282,9 +282,9 @@ test("session tracking persists and resets when repeating", async ({
     .fill("Stepping jacks");
   await saveWorkout(page);
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await warmup.locator("summary").click();
+  await warmup.locator(":scope > summary").click();
   await expect(warmup.getByRole("checkbox")).toHaveCount(0);
-  await cardio.locator("summary").click();
+  await cardio.locator(":scope > summary").click();
   await expect(
     page.getByRole("spinbutton", { name: "Rounds", exact: true }),
   ).toHaveValue("2");
@@ -293,9 +293,9 @@ test("session tracking persists and resets when repeating", async ({
   );
   await saveWorkout(page);
   await page.getByRole("button", { name: "Repeat workout" }).click();
-  await warmup.locator("summary").click();
+  await warmup.locator(":scope > summary").click();
   await expect(warmup.getByRole("checkbox")).toHaveCount(0);
-  await cardio.locator("summary").click();
+  await cardio.locator(":scope > summary").click();
   await expect(
     page.getByRole("spinbutton", { name: "Rounds", exact: true }),
   ).toHaveValue("");
