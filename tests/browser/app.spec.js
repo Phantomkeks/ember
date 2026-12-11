@@ -39,7 +39,9 @@ test("phone layout shows real A/B templates without invented history", async ({
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await openApp(page);
-  await expect(page.getByRole("group", { name: "Workout phase" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Workout phase" })).toHaveCount(
+    0,
+  );
   await expect(
     page.getByRole("button", { name: /Start Workout A/ }),
   ).toContainText(plannedSets("A"));
@@ -257,28 +259,44 @@ test("captures the phone and desktop previews", async ({ page }) => {
   await page.screenshot({ path: "docs/desktop-preview.png", fullPage: true });
 });
 
-test("session tracking persists and resets when repeating", async ({ page }) => {
+test("session tracking persists and resets when repeating", async ({
+  page,
+}) => {
   await openApp(page);
   await customWorkout(page);
-  const warmup = page.locator("details").filter({ has: page.locator('summary', { hasText: 'Warm-Up' }) });
+  const warmup = page
+    .locator("details")
+    .filter({ has: page.locator("summary", { hasText: "Warm-Up" }) });
   await warmup.locator("summary").click();
   await expect(warmup.getByRole("checkbox")).toHaveCount(0);
-  const cardio = page.locator("details").filter({ has: page.locator('summary', { hasText: 'Cardio after workout' }) });
+  const cardio = page
+    .locator("details")
+    .filter({
+      has: page.locator("summary", { hasText: "Cardio after workout" }),
+    });
   await cardio.locator("summary").click();
   await page.getByRole("spinbutton", { name: "Rounds", exact: true }).fill("2");
   await page.getByRole("spinbutton", { name: "Effort (1–10)" }).fill("8");
-  await page.getByRole("textbox", { name: "Cardio notes" }).fill("Stepping jacks");
+  await page
+    .getByRole("textbox", { name: "Cardio notes" })
+    .fill("Stepping jacks");
   await saveWorkout(page);
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await warmup.locator("summary").click();
   await expect(warmup.getByRole("checkbox")).toHaveCount(0);
   await cardio.locator("summary").click();
-  await expect(page.getByRole("spinbutton", { name: "Rounds", exact: true })).toHaveValue("2");
-  await expect(page.getByRole("textbox", { name: "Cardio notes" })).toHaveValue("Stepping jacks");
+  await expect(
+    page.getByRole("spinbutton", { name: "Rounds", exact: true }),
+  ).toHaveValue("2");
+  await expect(page.getByRole("textbox", { name: "Cardio notes" })).toHaveValue(
+    "Stepping jacks",
+  );
   await saveWorkout(page);
   await page.getByRole("button", { name: "Repeat workout" }).click();
   await warmup.locator("summary").click();
   await expect(warmup.getByRole("checkbox")).toHaveCount(0);
   await cardio.locator("summary").click();
-  await expect(page.getByRole("spinbutton", { name: "Rounds", exact: true })).toHaveValue("");
+  await expect(
+    page.getByRole("spinbutton", { name: "Rounds", exact: true }),
+  ).toHaveValue("");
 });
