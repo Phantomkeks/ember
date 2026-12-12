@@ -187,6 +187,9 @@ export class RestTimer {
 
   unlockAudio() {
     try {
+      if ("audioSession" in navigator) {
+        navigator.audioSession.type = "playback";
+      }
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       this.audio ||= new AudioContext();
       void this.audio.resume().catch(() => {});
