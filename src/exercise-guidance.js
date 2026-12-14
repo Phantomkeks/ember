@@ -33,6 +33,8 @@ const technique = {
     "Keep elbows at your sides, curl with palms up, rotate palms down at the top and lower slowly before resetting. Keep wrists straight and torso still; reduce the load if rotation hurts or you need to swing.",
   "Dumbbell curl":
     "Stand tall with elbows at your sides and palms forward, curl the dumbbells up without moving your elbows forward, then lower slowly to full arm extension. Keep wrists straight and torso still; reduce the load if you need to swing.",
+  "Half-kneeling single-arm overhead press":
+    "Kneel on one knee with the other foot forward, holding the weight at your shoulder on the side of the kneeling leg. Squeeze that glute, brace and press straight up until your arm is beside your ear, then lower slowly. Keep ribs down; avoid leaning back or to the side.",
   "Single-arm overhead triceps extension":
     "Raise one dumbbell overhead, bend your elbow to lower it behind your head, then straighten your arm slowly. Keep ribs down, wrist neutral and upper arm steady; use a pain-free depth and avoid arching your back.",
   "Seated calf raise":
@@ -63,8 +65,8 @@ const technique = {
     "March or jog in place, bringing one heel at a time toward your glutes. Stay tall and land softly; avoid arching your back or forcing your heel to touch.",
   "Standing cross-body knee drives":
     "Stand tall and bring one knee toward the opposite hand or elbow, then alternate sides. Brace your trunk and move smoothly; avoid pulling your neck down or twisting on a fixed foot.",
-  "Rope jumps":
-    "Turn the rope with your wrists and make small jumps, landing softly with knees slightly bent. Use a clear, non-slip space; march with an imaginary rope if impact or tripping is a concern.",
+  "Imaginary rope jumps":
+    "Circle your wrists as if turning a rope and make small jumps, landing softly with knees slightly bent. Use a clear, non-slip space; march in place instead if impact is a concern.",
   "High knees":
     "March or jog in place, lifting alternate knees to a comfortable height while staying tall. Land softly with ribs down; slow to marching before you lose balance or start leaning back.",
   "Clap-under kicks":

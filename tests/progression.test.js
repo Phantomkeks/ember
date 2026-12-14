@@ -302,3 +302,47 @@ test("isolation lifts progress in 1.25 kg half steps; compound lifts keep balanc
   assert.match(advice.steps.join(" "), /Weight: use 8\.65 kg \(\+1\.25 kg\)/);
   assert.equal(analyzeProgression(pair(), target, "B").targetWeight, 17.4);
 });
+
+function topSessions(template, name, weight) {
+  const item = PLANS[template].exercises.find((entry) => entry.name === name);
+  const reps = repBounds(item.range).upper;
+  const workouts = ["2026-12-01", "2026-12-04"].map((date) => {
+    const draft = newWorkout(template);
+    draft.workout_date = date;
+    draft.exercises = [draft.exercises.find((entry) => entry.name === name)];
+    const logged = draft.exercises[0];
+    logged.rir = 2;
+    logged.sets.forEach((set) => {
+      set.reps = reps;
+      if (item.unilateral) set.rightReps = reps;
+      set.weight = weight;
+    });
+    return prepareWorkout(draft);
+  });
+  return analyzeProgression(workouts, item, template);
+}
+
+test("maxed-out exercises suggest their plan's next variation", () => {
+  const rdl = topSessions("B", "Dumbbell Romanian deadlift", 29.9);
+  assert.equal(rdl.status, "variation");
+  assert.match(rdl.message, /heaviest load in your plate guide/);
+  assert.match(rdl.steps.join(" "), /B-stance RDL.*single-leg RDL.*straps/);
+  const squat = topSessions("A", "Goblet squat", 29.9);
+  assert.match(squat.steps.join(" "), /Bulgarian split squats/);
+  const pushup = topSessions("A", "Full push-up", 0);
+  assert.equal(pushup.status, "variation");
+  assert.match(pushup.steps.join(" "), /feet on the bench.*band-resisted/);
+  // Without a plan-specific next step, the generic advice remains.
+  const bench = topSessions("B", "Dumbbell bench press", 29.9);
+  assert.equal(bench.status, "hold");
+  assert.equal(bench.title, "Review the next load");
+});
+
+test("a kettlebell load outside the plate guide prompts a switch to a dumbbell", () => {
+  const row = topSessions("B", "Supported single-arm row", 16);
+  assert.equal(row.status, "increase");
+  assert.equal(row.targetWeight, 17.4);
+  assert.match(row.steps.join(" "), /load a dumbbell to 17\.4 kg/);
+  const fromPlate = topSessions("B", "Supported single-arm row", 14.9);
+  assert.doesNotMatch(fromPlate.steps.join(" "), /Equipment:/);
+});

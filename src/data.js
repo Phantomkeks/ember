@@ -65,6 +65,10 @@ const calfRaise = exercise(
   true,
 );
 
+// Shown by the progression advice once the exercise outgrows its heaviest load
+// (or, for bodyweight exercises, the current variation).
+const nextStep = (item, text) => ({ ...item, nextStep: text });
+
 const smallSteps = (item) => ({
   ...item,
   note: `${item.note} Small steps: add one 1.25 kg plate to the same end of each dumbbell, e.g. 7.4 → 8.65 kg.`,
@@ -75,15 +79,18 @@ export const PLANS = {
   A: {
     name: "Workout A",
     subtitle: "Squat, row & shoulders",
-    muscles: "Squat · Row · Push-up · Hamstrings · Shoulders · Arms",
+    muscles: "Squat · Row · Press · Push-up · Hamstrings · Shoulders · Arms",
     exercises: [
-      exercise(
-        "Goblet squat",
-        3,
-        "10–15",
-        17.4,
-        120,
-        "One weight, not a pair. Once 29.9 kg (the heaviest dumbbell) reaches 15 reps, switch to Bulgarian split squats.",
+      nextStep(
+        exercise(
+          "Goblet squat",
+          3,
+          "10–15",
+          17.4,
+          120,
+          "One weight, not a pair. Once 29.9 kg (the heaviest dumbbell) reaches 15 reps, switch to Bulgarian split squats.",
+        ),
+        "Switch to Bulgarian split squats with your rear foot on the bench, holding a dumbbell in each hand. If the handle has room, you can instead load one dumbbell beyond 29.9 kg for goblet squats.",
       ),
       exercise(
         "Dumbbell bent-over row",
@@ -94,12 +101,24 @@ export const PLANS = {
         "Weight per dumbbell. Log a supported single-arm variation separately.",
       ),
       exercise(
-        "Full push-up",
+        "Half-kneeling single-arm overhead press",
         3,
-        "8–15",
-        0,
+        "8–12 / arm",
+        9.9,
         120,
-        "Bodyweight. Keep full and assisted reps separate; note any variation.",
+        "One dumbbell. Start with the weaker arm and match the other. Rest after both arms. The 16 kg kettlebell works once you reach that load; log it under its own name.",
+        true,
+      ),
+      nextStep(
+        exercise(
+          "Full push-up",
+          3,
+          "8–15",
+          0,
+          120,
+          "Bodyweight. Keep full and assisted reps separate; note any variation.",
+        ),
+        "Put your feet on the bench (feet-elevated push-up). When that reaches 15 reps, add a resistance band across your upper back (band-resisted push-up).",
       ),
       exercise(
         "Sliding leg curl",
@@ -110,7 +129,7 @@ export const PLANS = {
         "Bodyweight. Use sliders, towels on a smooth floor or socks. Log a single-leg version separately.",
       ),
       smallSteps(
-        exercise("Lateral raise", 3, "10–20", 7.4, 90, "Weight per dumbbell."),
+        exercise("Lateral raise", 2, "10–20", 7.4, 90, "Weight per dumbbell."),
       ),
       smallSteps(
         exercise(
@@ -152,7 +171,7 @@ export const PLANS = {
       "Butt kicks",
       "Jumping jacks",
       "Standing cross-body knee drives",
-      "Rope jumps",
+      "Imaginary rope jumps",
       "High knees",
       "Clap-under kicks",
     ],
@@ -162,13 +181,16 @@ export const PLANS = {
     subtitle: "Hinge, press & arms",
     muscles: "RDL · Bench press · Row · Lunge · Lats · Arms",
     exercises: [
-      exercise(
-        "Dumbbell Romanian deadlift",
-        3,
-        "12–15",
-        14.9,
-        120,
-        "Weight per dumbbell.",
+      nextStep(
+        exercise(
+          "Dumbbell Romanian deadlift",
+          3,
+          "12–15",
+          14.9,
+          120,
+          "Weight per dumbbell.",
+        ),
+        "Switch to a B-stance RDL (rear foot lightly on its toes), then a single-leg RDL. If your grip gives out before your hamstrings, use lifting straps.",
       ),
       exercise(
         "Dumbbell bench press",
@@ -180,11 +202,11 @@ export const PLANS = {
       ),
       exercise(
         "Supported single-arm row",
-        4,
+        3,
         "10–15 / side",
         16,
         120,
-        "16 kg kettlebell; next dumbbell option 17.4 kg. Match both sides. Rest after both sides.",
+        "16 kg kettlebell or a dumbbell. The kettlebell has no heavier step, so continue with a 17.4 kg dumbbell when it is time to increase. Match both sides. Rest after both sides.",
         true,
       ),
       exercise(
@@ -240,7 +262,7 @@ export const PLANS = {
     ],
     cardio: [
       "Jumping jack + side punches",
-      "Rope jumps",
+      "Imaginary rope jumps",
       "Squat + punches",
       "Butt kicks",
       "Incline mountain climbers (or standing knee drives)",

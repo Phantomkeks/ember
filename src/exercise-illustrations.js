@@ -133,6 +133,16 @@ const pullover = (overhead) =>
     ["M77 73L88 89V104H101", "M77 73L82 89V104H94"],
   ) +
   (overhead ? dumbbell(7, 50, 70) : dumbbell(44, 28));
+const halfKneelPress = (pressed) =>
+  person(
+    [62, 40],
+    "M62 48V84",
+    [
+      pressed ? "M62 54L73 38L73 21" : "M62 54L79 61L78 47",
+      "M62 54L53 69L51 83",
+    ],
+    ["M62 84L84 84L84 104H95", "M62 84L48 104H30"],
+  ) + dumbbell(pressed ? 73 : 78, pressed ? 18 : 44);
 const pushup = (low) =>
   person(
     low ? [106, 76] : [106, 49],
@@ -238,6 +248,10 @@ const sketches = {
   "Dumbbell bent-over row": [
     [hingeDown, hingeRow],
     ["Hinge · arms down", "Row toward hips"],
+  ],
+  "Half-kneeling single-arm overhead press": [
+    [halfKneelPress(false), halfKneelPress(true)],
+    ["Weight at shoulder", "Press · ribs down"],
   ],
   "Full push-up": [
     [pushup(false), pushup(true)],
@@ -466,17 +480,12 @@ const sketches = {
     ],
     ["Opposite elbow + knee", "Alternate sides"],
   ],
-  "Rope jumps": [
+  "Imaginary rope jumps": [
     [
-      stand(
-        ["M62 34L42 51L27 69", "M62 34L82 51L97 69"],
-        standingLegs,
-        line("M27 69Q62 -60 97 69", "movement-equipment"),
-      ),
-      `<g transform="translate(0 -5)">${stand(["M62 34L42 51L27 69", "M62 34L82 51L97 69"])}</g>` +
-        line("M27 64Q5 110 62 110Q118 110 97 64", "movement-equipment"),
+      stand(["M62 34L42 51L27 69", "M62 34L82 51L97 69"]),
+      `<g transform="translate(0 -5)">${stand(["M62 34L42 51L27 69", "M62 34L82 51L97 69"])}</g>`,
     ],
-    ["Turn with wrists", "Small soft jumps"],
+    ["Circle wrists", "Small soft jumps"],
   ],
   "High knees": [
     [kneeLift(), mirror(kneeLift())],

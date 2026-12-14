@@ -71,6 +71,9 @@ export function analyzeProgression(workouts, target, template, options = {}) {
     bounds,
     planned,
   };
+  const loads = (target.smallSteps ? [...PLATES, ...SMALL_STEPS] : PLATES)
+    .map(([load]) => load)
+    .sort((x, y) => x - y);
   const result = (status, title, message) => {
     const steps = [];
     const resistance = isBand(target)
@@ -81,6 +84,13 @@ export function analyzeProgression(workouts, target, template, options = {}) {
     const sides = target.unilateral ? " on both sides" : "";
     if (bounds && planned > 0 && weight !== null) {
       if (status === "increase" || status === "consider") {
+        // A load outside the plate guide (e.g. the 16 kg kettlebell) has no next step of its own.
+        if (!loads.some((load) => Math.abs(load - weight) < 0.001))
+          steps.push(
+            "Equipment: load a dumbbell to " +
+              base.targetWeight +
+              " kg using the plate guide, then log it under this exercise.",
+          );
         steps.push(
           (status === "consider"
             ? "Weight: if you had at least 1 rep left in both sessions, try "
@@ -116,7 +126,10 @@ export function analyzeProgression(workouts, target, template, options = {}) {
         );
       } else if (status === "variation") {
         steps.push(
-          "Variation: try a slightly harder version. Log it under a new exercise name to track it separately.",
+          (target.nextStep
+            ? "Variation: " + target.nextStep
+            : "Variation: try a slightly harder version.") +
+            " Log it under a new exercise name to track it separately.",
         );
         steps.push(
           "Reps: start near the lower end of the new variation’s range and build up with controlled technique.",
@@ -276,10 +289,15 @@ export function analyzeProgression(workouts, target, template, options = {}) {
       "Consider a harder variation",
       "You reached the upper rep target in two consecutive sessions on different days. Try a harder variation only if technique was controlled and you had at least 1 rep left on the last set in both sessions.",
     );
-  const loads = (target.smallSteps ? [...PLATES, ...SMALL_STEPS] : PLATES)
-    .map(([load]) => load)
-    .sort((x, y) => x - y);
   const next = loads.find((load) => load > weight + 0.001);
+  if (!next && target.nextStep)
+    return result(
+      "variation",
+      "Move to a harder variation",
+      "You reached the upper rep target twice at " +
+        weight +
+        " kg, the heaviest load in your plate guide. Switch to a harder variation only if technique was controlled and you had at least 1 rep left on the last set in both sessions.",
+    );
   if (!next)
     return result(
       "hold",
