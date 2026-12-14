@@ -6,7 +6,8 @@ export const restTimerMarkup =
   '<section class="panel rest-timer" aria-label="Rest timer"><div class="rest-timer-heading"><div><span class="micro-label">REST TIMER</span><p id="rest-exercise">Between sets</p></div><output id="rest-countdown" role="timer" aria-label="Rest time remaining">1:30</output></div><div class="rest-timer-controls"><label>Seconds<input id="rest-duration" type="number" min="1" max="3600" step="1" value="90" inputmode="numeric"></label><button type="button" class="button secondary" data-action="rest-toggle">Start</button><button type="button" class="text-button" data-action="rest-reset">Reset</button><span id="rest-status" role="status" aria-live="polite">Ready</span></div></section>';
 
 export class RestTimer {
-  constructor() {
+  constructor(onFinish = () => {}) {
+    this.onFinish = onFinish;
     this.key = null;
     this.timer = {
       duration: 90,
@@ -62,7 +63,8 @@ export class RestTimer {
 
   unmount() {
     this.mounted = false;
-    clearInterval(this.interval);
+    // Keep counting a running rest so it still ends on time on other pages.
+    if (this.timer.deadline === null) clearInterval(this.interval);
     this.releaseWakeLock();
   }
 
@@ -141,6 +143,7 @@ export class RestTimer {
 
   clear() {
     this.unmount();
+    clearInterval(this.interval);
     try {
       if (this.key) localStorage.removeItem(this.key);
     } catch {
@@ -158,8 +161,12 @@ export class RestTimer {
       this.persist();
       this.releaseWakeLock();
       this.chime();
+      this.onFinish(this.timer.name);
     }
-    if (!this.mounted) return;
+    if (!this.mounted) {
+      if (this.timer.deadline === null) clearInterval(this.interval);
+      return;
+    }
     const output = document.querySelector("#rest-countdown");
     if (!output) return;
     output.textContent = formatRest(seconds);

@@ -107,7 +107,10 @@ test("progression has its own tab and keeps the workout draft intact", async ({
   await seed(page, [record(6), record(3)]);
   await page.getByRole("button", { name: /Start Workout B/ }).click();
   const card = page.locator('[data-exercise-card="1"]');
-  await expect(card.locator(".exercise-progression")).toHaveCount(0);
+  // The editor shows the recommendation but keeps the plan's starting weight.
+  await expect(card.locator(".next-target > summary")).toHaveText(
+    "Next: Increase to 17.4 kg",
+  );
   await expect(card.locator('[data-set="0"][data-field="weight"]')).toHaveValue(
     String(source.weight),
   );
@@ -188,9 +191,11 @@ test("report explains the next workout and clears an increase prompt after heavi
   await seed(page, [heavier]);
   await openReport(page);
   card = page.getByRole("region", { name: source.name + " progression" });
-  await expect(card).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "No progression to act on." }),
+    card.getByRole("heading", {
+      name: "Build reps at the new weight",
+      exact: true,
+    }),
   ).toBeVisible();
   const first = record(2);
   first.exercises[0].sets.forEach((set) => {
@@ -199,7 +204,9 @@ test("report explains the next workout and clears an increase prompt after heavi
   });
   await seed(page, [first]);
   await openReport(page);
-  await expect(card).toHaveCount(0);
+  await expect(
+    card.getByRole("heading", { name: "Confirm the rep target", exact: true }),
+  ).toBeVisible();
   const second = record(1);
   second.exercises[0].sets.forEach((set) => {
     set.weight = 17.4;

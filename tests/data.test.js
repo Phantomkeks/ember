@@ -419,3 +419,22 @@ test("optional session tracking survives backups without changing strength total
     assert.throws(() => prepareWorkout({ ...draft, session }));
   }
 });
+
+test("backups with missing optional fields restore and null sets are rejected clearly", () => {
+  const workout = loggedWorkout();
+  delete workout.exercises[0].rir;
+  delete workout.exercises[0].rest;
+  delete workout.exercises[0].sets[0].rightReps;
+  const backup = (workouts) => ({
+    format: "ember-workouts",
+    version: 1,
+    workouts,
+  });
+  const [restored] = validateBackup(backup([workout]));
+  assert.equal(restored.exercises[0].rir, "");
+  assert.equal(restored.exercises[0].rest, "");
+  assert.equal(restored.exercises[0].sets[0].reps, 12);
+  const broken = loggedWorkout();
+  broken.exercises[0].sets = [null];
+  assert.throws(() => validateBackup(backup([broken])), /invalid exercise/);
+});

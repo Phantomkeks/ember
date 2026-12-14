@@ -39,8 +39,12 @@ export function exerciseHistory(workouts, target, template, options = {}) {
     });
 }
 
-function uniformWeight(exercise) {
-  const weights = exercise.sets.map((set) =>
+// Sets beyond the planned count are extra volume and do not affect progression.
+const workingSets = (exercise, planned) =>
+  planned > 0 ? exercise.sets.slice(0, planned) : exercise.sets;
+
+function uniformWeight(exercise, planned = 0) {
+  const weights = workingSets(exercise, planned).map((set) =>
     filled(set.weight) ? Number(set.weight) : null,
   );
   return weights.length &&
@@ -57,19 +61,13 @@ export function analyzeProgression(workouts, target, template, options = {}) {
     target.plannedSets || (typeof target.sets === "number" ? target.sets : 0),
   );
   const latest = history[0];
-  const weight = latest ? uniformWeight(latest.exercise) : null;
+  const weight = latest ? uniformWeight(latest.exercise, planned) : null;
   const base = {
     history: history.slice(0, 4),
     weight,
     targetWeight: null,
     bounds,
     planned,
-    loadChanged:
-      weight !== null &&
-      history.some((entry) => {
-        const previousLoad = uniformWeight(entry.exercise);
-        return previousLoad !== null && previousLoad !== weight;
-      }),
   };
   const result = (status, title, message) => {
     const steps = [];
@@ -170,17 +168,6 @@ export function analyzeProgression(workouts, target, template, options = {}) {
       "Compare the same load",
       "Your latest sets use different weights or have a missing weight. Use the same working weight for every set before increasing it.",
     );
-  if (options.currentWeight != null && options.currentWeight !== weight)
-    return result(
-      "build",
-      "Build at this weight",
-      "You changed the weight. Build toward " +
-        bounds.upper +
-        " reps on all " +
-        planned +
-        " sets at this load.",
-    );
-
   // A second session on the same calendar day is not another progression milestone.
   const previous = history.find(
     (entry) => entry.workout.workout_date < latest.workout.workout_date,
@@ -189,13 +176,13 @@ export function analyzeProgression(workouts, target, template, options = {}) {
     const item = entry.exercise;
     const recordedBounds = repBounds(item.range);
     return (
-      item.sets.length === planned &&
-      (!item.plannedSets || item.plannedSets === planned) &&
+      item.sets.length >= planned &&
+      (!item.plannedSets || item.plannedSets >= planned) &&
       (!recordedBounds ||
         (recordedBounds.upper === bounds.upper &&
           recordedBounds.lower === bounds.lower)) &&
-      uniformWeight(item) === weight &&
-      item.sets.every(
+      uniformWeight(item, planned) === weight &&
+      workingSets(item, planned).every(
         (set) =>
           filled(set.reps) &&
           Number(set.reps) >= bounds.upper &&
@@ -205,17 +192,19 @@ export function analyzeProgression(workouts, target, template, options = {}) {
     );
   };
   if (
-    latest.exercise.sets.length !== planned ||
-    (latest.exercise.plannedSets && latest.exercise.plannedSets !== planned)
+    latest.exercise.sets.length < planned ||
+    (latest.exercise.plannedSets && latest.exercise.plannedSets < planned)
   )
     return result(
       "hold",
       "Complete the planned sets",
-      "Your latest session has a different set count from the " +
+      "Your latest session has fewer sets than the " +
         planned +
         " planned sets. Complete the full target before increasing resistance.",
     );
-  const previousWeight = previous ? uniformWeight(previous.exercise) : null;
+  const previousWeight = previous
+    ? uniformWeight(previous.exercise, planned)
+    : null;
   const higherWeight =
     !isBand(target) &&
     weight > 0 &&
@@ -312,6 +301,17 @@ export function analyzeProgression(workouts, target, template, options = {}) {
   );
 }
 
+// Plan exercises use the plan's targets; other exercises use their own logged targets.
+export function progressionTarget(item, template) {
+  const source = PLANS[template]?.exercises.find(
+    (exercise) =>
+      normalize(exercise.name) === normalize(item.name) &&
+      Boolean(exercise.unilateral) === Boolean(item.unilateral) &&
+      isBand(exercise) === isBand(item),
+  );
+  return source || { ...item, plannedSets: item.plannedSets || 0 };
+}
+
 export function progressionReport(workouts) {
   const entries = new Map();
   for (const workout of sortedWorkouts(workouts)) {
@@ -325,30 +325,21 @@ export function progressionReport(workouts) {
         ":" +
         isBand(item);
       if (entries.has(key)) continue;
-      const source = PLANS[workout.template]?.exercises.find(
-        (exercise) =>
-          normalize(exercise.name) === normalize(item.name) &&
-          Boolean(exercise.unilateral) === Boolean(item.unilateral) &&
-          isBand(exercise) === isBand(item),
-      );
-      const target = source || { ...item, plannedSets: item.plannedSets || 0 };
       entries.set(key, {
         key,
         name: item.name,
         template: workout.template || null,
-        analysis: analyzeProgression(workouts, target, workout.template),
+        analysis: analyzeProgression(
+          workouts,
+          progressionTarget(item, workout.template),
+          workout.template,
+        ),
       });
     }
   }
-  return [...entries.values()]
-    .filter(
-      (entry) =>
-        !entry.analysis.loadChanged ||
-        ["increase", "consider"].includes(entry.analysis.status),
-    )
-    .sort(
-      (a, b) =>
-        (a.template || "Custom").localeCompare(b.template || "Custom") ||
-        a.name.localeCompare(b.name),
-    );
+  return [...entries.values()].sort(
+    (a, b) =>
+      (a.template || "Custom").localeCompare(b.template || "Custom") ||
+      a.name.localeCompare(b.name),
+  );
 }

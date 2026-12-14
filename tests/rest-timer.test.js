@@ -42,3 +42,26 @@ test("rest times display correctly at minute and hour boundaries", () => {
   ])
     assert.equal(formatRest(seconds), display);
 });
+
+test("a running rest finishes and notifies while the editor is not shown", (t) => {
+  const finished = [];
+  const timer = new RestTimer((name) => finished.push(name));
+  let now = 1000;
+  t.mock.method(Date, "now", () => now);
+  timer.timer = {
+    duration: 90,
+    remaining: 90,
+    deadline: 91000,
+    name: "Lateral raise",
+    finished: false,
+  };
+  timer.interval = setInterval(() => {}, 1000);
+  timer.unmount();
+  now = 91000;
+  timer.tick();
+  assert.equal(timer.timer.finished, true);
+  assert.deepEqual(finished, ["Lateral raise"]);
+  timer.tick();
+  assert.deepEqual(finished, ["Lateral raise"]);
+  clearInterval(timer.interval);
+});

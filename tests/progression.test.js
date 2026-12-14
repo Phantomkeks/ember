@@ -151,10 +151,6 @@ test("same-day sessions, other plans, edited workouts and future dates do not co
       .status,
     "repeat",
   );
-  assert.equal(
-    analyzeProgression(pair(), target, "B", { currentWeight: 17.4 }).status,
-    "build",
-  );
 });
 
 test("report supports old saved plans and does not infer targets for unknown custom exercises", () => {
@@ -208,12 +204,43 @@ test("a heavier session with fewer reps clears the completed progression recomme
   assert.match(advice.message, /A drop in reps is normal/);
   assert.match(advice.steps.join(" "), /Resistance: keep 17.4 kg/);
   assert.doesNotMatch(advice.steps.join(" "), /Weight: use/);
-  assert.equal(progressionReport(workouts).length, 0);
+  // The report keeps showing the exercise while reps are rebuilt at the new load.
+  assert.equal(progressionReport(workouts)[0].analysis.status, "rebuilding");
   workouts.push(session("2026-12-08", { weight: 17.4, reps: 10 }));
-  assert.equal(progressionReport(workouts).length, 0);
+  assert.equal(progressionReport(workouts)[0].analysis.status, "build");
   workouts.push(session("2026-12-10", { weight: 17.4, reps: 12 }));
-  assert.equal(progressionReport(workouts).length, 0);
+  assert.equal(progressionReport(workouts)[0].analysis.status, "repeat");
   workouts.push(session("2026-12-13", { weight: 17.4, reps: 12 }));
   assert.equal(progressionReport(workouts)[0].analysis.status, "increase");
   assert.equal(progressionReport(workouts)[0].analysis.targetWeight, 19.9);
+});
+
+test("extra sets beyond the plan do not block progression", () => {
+  const extra = (date, lastWeight) => {
+    const draft = newWorkout("B");
+    draft.workout_date = date;
+    draft.exercises = [
+      draft.exercises.find((item) => item.name === target.name),
+    ];
+    const item = draft.exercises[0];
+    item.rir = 2;
+    // An added fourth set raises the recorded set count, as the editor does.
+    item.sets.push({ id: "extra", reps: "", rightReps: "", weight: 0 });
+    item.plannedSets = item.sets.length;
+    item.sets.forEach((set, index) => {
+      set.reps = index < 3 ? 12 : 8;
+      set.weight = index < 3 ? 14.9 : lastWeight;
+    });
+    return prepareWorkout(draft);
+  };
+  const workouts = [extra("2026-12-01", 12.4), extra("2026-12-04", 9.9)];
+  const advice = analyzeProgression(workouts, target, "B");
+  assert.equal(advice.status, "increase");
+  assert.equal(advice.weight, 14.9);
+  assert.equal(advice.targetWeight, 17.4);
+  assert.equal(
+    analyzeProgression([session("2026-12-01", { sets: 2 })], target, "B")
+      .status,
+    "hold",
+  );
 });

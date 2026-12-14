@@ -893,13 +893,13 @@ input[type='checkbox'] {
     flex-shrink: 0;
 }
 
-.guidance {
+.guidance, .next-target {
     margin: 7px 0 13px;
     text-align: left;
     overflow-wrap: anywhere;
 }
 
-.guidance summary {
+.guidance summary, .next-target summary {
     color: var(--orange);
     min-height: 44px;
     line-height: 44px;
@@ -907,7 +907,7 @@ input[type='checkbox'] {
     cursor: pointer;
 }
 
-.guidance p {
+.guidance p, .next-target p {
     color: var(--muted);
     font-size: 13px;
     line-height: 1.7;

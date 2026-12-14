@@ -15,7 +15,7 @@ const routines = {
     ],
     [
       "Kettlebell swings",
-      "Optional · 2 × 10 at 16 kg, resting 60–90 seconds, after warming up and before squats.",
+      "Optional · 2 × 10 at 16 kg, resting 60–90 seconds, after warming up and before your first main lift.",
     ],
   ],
   cooldown: [

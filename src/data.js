@@ -129,7 +129,7 @@ export const PLANS = {
       exercise(
         "Dumbbell Romanian deadlift",
         3,
-        "12-15",
+        "12–15",
         14.9,
         120,
         "Weight per dumbbell.",
@@ -463,14 +463,30 @@ export function validateBackup(data) {
         exercise.comment.length > 10000 ||
         !Array.isArray(exercise.sets) ||
         exercise.sets.length > WORKOUT_LIMITS.sets ||
-        typeof exercise.unilateral !== "boolean"
+        typeof exercise.unilateral !== "boolean" ||
+        exercise.sets.some(
+          (set) => !set || typeof set !== "object" || Array.isArray(set),
+        )
       )
         throw new Error("The backup contains an invalid exercise.");
     }
     if (!validDate(item.workout_date))
       throw new Error("The backup contains an invalid date.");
+    // Optional fields may be absent in older or hand-edited backups.
+    const exercises = item.exercises.map((exercise) => ({
+      ...exercise,
+      rir: exercise.rir ?? "",
+      rest: exercise.rest ?? "",
+      sets: exercise.sets.map((set) => ({
+        ...set,
+        reps: set.reps ?? "",
+        rightReps: set.rightReps ?? "",
+        weight: set.weight ?? "",
+      })),
+    }));
     return prepareWorkout({
       ...item,
+      exercises,
       created_at:
         typeof item.created_at === "string" &&
         !Number.isNaN(Date.parse(item.created_at))
