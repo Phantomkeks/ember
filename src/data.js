@@ -124,12 +124,12 @@ export const PLANS = {
       ),
       smallSteps(
         exercise(
-          "Zottman Curls",
+          "Dumbbell curl",
           2,
           "8–15",
           7.4,
           90,
-          "Weight per dumbbell. The palms-down lowering limits the load; Workout B uses a standard curl for heavier work.",
+          "Weight per dumbbell. Choose this load independently of Zottman curls; it is usually heavier.",
         ),
       ),
       smallSteps(
@@ -216,12 +216,12 @@ export const PLANS = {
       ),
       smallSteps(
         exercise(
-          "Dumbbell curl",
+          "Zottman Curls",
           3,
           "8–15",
           7.4,
           90,
-          "Weight per dumbbell. Choose this load independently of Zottman curls; it is usually heavier.",
+          "Weight per dumbbell. The palms-down lowering limits the load; Workout A uses a standard curl for heavier work.",
         ),
       ),
       smallSteps(
