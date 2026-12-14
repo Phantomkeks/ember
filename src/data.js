@@ -16,6 +16,21 @@ export const PLATES = [
   [27.4, "5 + 5 + 2.5"],
   [29.9, "5 + 5 + 2.5 + 1.25"],
 ];
+// Half steps put one extra 1.25 kg plate on one end. The slight imbalance is fine for
+// light isolation lifts, so only exercises marked smallSteps use them.
+export const SMALL_STEPS = [
+  [3.65, "1.25 | none"],
+  [6.15, "2.5 | 1.25"],
+  [8.65, "2.5 + 1.25 | 2.5"],
+  [11.15, "5 | 2.5 + 1.25"],
+  [13.65, "5 + 1.25 | 5"],
+  [16.15, "5 + 2.5 | 5 + 1.25"],
+  [18.65, "5 + 2.5 + 1.25 | 5 + 2.5"],
+  [21.15, "5 + 5 | 5 + 2.5 + 1.25"],
+  [23.65, "5 + 5 + 1.25 | 5 + 5"],
+  [26.15, "5 + 5 + 2.5 | 5 + 5 + 1.25"],
+  [28.65, "5 + 5 + 2.5 + 1.25 | 5 + 5 + 2.5"],
+];
 export const CARDIO_GUIDANCE = [
   "Start with one hard cardio circuit per week and one round. Build to two rounds when recovery is good. Keep effort around 7–8/10 with controlled movements.",
   "Timer: 1 min preparation, 8 exercises × (30 sec work + 15 sec recovery), then 1 min easing down: 8 min for one round. Add 1 min easy walking and another 6 min round for a 15 min two-round session.",
@@ -49,6 +64,12 @@ const calfRaise = exercise(
   "Start with bodyweight. Rest after both legs. Start with the weaker side and match reps. When 20 reps feel easy, use a step edge for a full stretch, then hold a dumbbell in your free hand; log each variation under its own name.",
   true,
 );
+
+const smallSteps = (item) => ({
+  ...item,
+  note: `${item.note} Small steps: add one 1.25 kg plate to the same end of each dumbbell, e.g. 7.4 → 8.65 kg.`,
+  smallSteps: true,
+});
 
 export const PLANS = {
   A: {
@@ -88,24 +109,39 @@ export const PLANS = {
         90,
         "Bodyweight. Use sliders, towels on a smooth floor or socks. Log a single-leg version separately.",
       ),
-      exercise("Lateral raise", 3, "10–20", 7.4, 90, "Weight per dumbbell."),
-      exercise(
-        "Rear-delt fly",
-        2,
-        "12–20",
-        7.4,
-        90,
-        "Weight per dumbbell. Choose this load independently of lateral raises.",
+      smallSteps(
+        exercise("Lateral raise", 3, "10–20", 7.4, 90, "Weight per dumbbell."),
       ),
-      exercise("Zottman Curls", 2, "8–15", 7.4, 90, "Weight per dumbbell."),
-      exercise(
-        "Single-arm overhead triceps extension",
-        2,
-        "8–15 / arm",
-        7.4,
-        90,
-        "Start with the left arm and match the right. Rest after both arms.",
-        true,
+      smallSteps(
+        exercise(
+          "Rear-delt fly",
+          2,
+          "12–20",
+          7.4,
+          90,
+          "Weight per dumbbell. Choose this load independently of lateral raises.",
+        ),
+      ),
+      smallSteps(
+        exercise(
+          "Zottman Curls",
+          2,
+          "8–15",
+          7.4,
+          90,
+          "Weight per dumbbell. The palms-down lowering limits the load; Workout B uses a standard curl for heavier work.",
+        ),
+      ),
+      smallSteps(
+        exercise(
+          "Single-arm overhead triceps extension",
+          2,
+          "8–15 / arm",
+          7.4,
+          90,
+          "Start with the left arm and match the right. Rest after both arms.",
+          true,
+        ),
       ),
       calfRaise,
       exercise("Dead bug", 2, "6–10 / side", 0, 75, "Bodyweight.", true),
@@ -168,23 +204,36 @@ export const PLANS = {
         90,
         "One weight, not a pair. Pull with your lats rather than bending your elbows.",
       ),
-      exercise(
-        "Lateral raise",
-        2,
-        "10–20",
-        7.4,
-        90,
-        "Weight per dumbbell. Use lower kg if needed for control after pressing and rowing.",
+      smallSteps(
+        exercise(
+          "Lateral raise",
+          2,
+          "10–20",
+          7.4,
+          90,
+          "Weight per dumbbell. Use lower kg if needed for control after pressing and rowing.",
+        ),
       ),
-      exercise("Zottman Curls", 3, "8–15", 7.4, 90, "Weight per dumbbell."),
-      exercise(
-        "Single-arm overhead triceps extension",
-        3,
-        "8–15 / arm",
-        7.4,
-        90,
-        "Start with the left arm and match the right. Rest after both arms.",
-        true,
+      smallSteps(
+        exercise(
+          "Dumbbell curl",
+          3,
+          "8–15",
+          7.4,
+          90,
+          "Weight per dumbbell. Choose this load independently of Zottman curls; it is usually heavier.",
+        ),
+      ),
+      smallSteps(
+        exercise(
+          "Single-arm overhead triceps extension",
+          3,
+          "8–15 / arm",
+          7.4,
+          90,
+          "Start with the left arm and match the right. Rest after both arms.",
+          true,
+        ),
       ),
       calfRaise,
       exercise("Reverse crunch", 2, "10–20", 0, 60, "Bodyweight."),

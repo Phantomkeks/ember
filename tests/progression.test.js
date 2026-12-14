@@ -280,3 +280,25 @@ test("extra sets beyond the plan do not block progression", () => {
     "hold",
   );
 });
+
+test("isolation lifts progress in 1.25 kg half steps; compound lifts keep balanced steps", () => {
+  const raise = PLANS.A.exercises.find((item) => item.name === "Lateral raise");
+  assert.equal(raise.smallSteps, true);
+  const sessions = ["2026-12-01", "2026-12-04"].map((date) => {
+    const draft = newWorkout("A");
+    draft.workout_date = date;
+    draft.exercises = [
+      draft.exercises.find((item) => item.name === raise.name),
+    ];
+    draft.exercises[0].rir = 2;
+    draft.exercises[0].sets.forEach((set) => {
+      set.reps = 20;
+    });
+    return prepareWorkout(draft);
+  });
+  const advice = analyzeProgression(sessions, raise, "A");
+  assert.equal(advice.status, "increase");
+  assert.equal(advice.targetWeight, 8.65);
+  assert.match(advice.steps.join(" "), /Weight: use 8\.65 kg \(\+1\.25 kg\)/);
+  assert.equal(analyzeProgression(pair(), target, "B").targetWeight, 17.4);
+});

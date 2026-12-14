@@ -52,6 +52,11 @@ const weightStand = stand(
   standingLegs,
   dumbbell(43, 70) + dumbbell(81, 70),
 );
+const curlTop = stand(
+  ["M62 34L45 53L47 35", "M62 34L79 53L77 35"],
+  standingLegs,
+  dumbbell(47, 35) + dumbbell(77, 35),
+);
 const raiseArms = ["M62 34L36 40L15 35", "M62 34L88 40L109 35"];
 const bridge = (raised, walkout = false) =>
   person(
@@ -320,13 +325,13 @@ const sketches = {
     [pullover(false), pullover(true)],
     ["Weight over chest", "Arc behind head"],
   ],
+  "Dumbbell curl": [
+    [weightStand, curlTop],
+    ["Arms long", "Curl · elbows still"],
+  ],
   "Zottman Curls": [
     [
-      stand(
-        ["M62 34L45 53L47 35", "M62 34L79 53L77 35"],
-        standingLegs,
-        dumbbell(47, 35) + dumbbell(77, 35),
-      ),
+      curlTop,
       stand(
         ["M62 34L45 53L38 67", "M62 34L79 53L86 67"],
         standingLegs,

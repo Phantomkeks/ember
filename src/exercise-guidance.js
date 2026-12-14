@@ -31,6 +31,8 @@ const technique = {
     "Lie on a stable bench and hold one dumbbell with both hands over your chest. With softly bent elbows, lower it in an arc behind your head to a comfortable stretch, then pull it back over your chest. Keep ribs down and elbow angle fixed; avoid arching your back or forcing the shoulder range.",
   "Zottman Curls":
     "Keep elbows at your sides, curl with palms up, rotate palms down at the top and lower slowly before resetting. Keep wrists straight and torso still; reduce the load if rotation hurts or you need to swing.",
+  "Dumbbell curl":
+    "Stand tall with elbows at your sides and palms forward, curl the dumbbells up without moving your elbows forward, then lower slowly to full arm extension. Keep wrists straight and torso still; reduce the load if you need to swing.",
   "Single-arm overhead triceps extension":
     "Raise one dumbbell overhead, bend your elbow to lower it behind your head, then straighten your arm slowly. Keep ribs down, wrist neutral and upper arm steady; use a pain-free depth and avoid arching your back.",
   "Seated calf raise":

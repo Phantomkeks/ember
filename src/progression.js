@@ -1,4 +1,4 @@
-import { PLANS, PLATES, sortedWorkouts } from "./data.js";
+import { PLANS, PLATES, SMALL_STEPS, sortedWorkouts } from "./data.js";
 
 const normalize = (value) =>
   String(value || "")
@@ -87,7 +87,7 @@ export function analyzeProgression(workouts, target, template, options = {}) {
             : "Weight: use ") +
             base.targetWeight +
             " kg (+" +
-            Number((base.targetWeight - weight).toFixed(1)) +
+            Number((base.targetWeight - weight).toFixed(2)) +
             " kg). If the jump is too large for controlled reps, stay at " +
             weight +
             " kg.",
@@ -276,7 +276,10 @@ export function analyzeProgression(workouts, target, template, options = {}) {
       "Consider a harder variation",
       "You reached the upper rep target in two consecutive sessions on different days. Try a harder variation only if technique was controlled and you had at least 1 rep left on the last set in both sessions.",
     );
-  const next = PLATES.find(([load]) => load > weight + 0.001)?.[0];
+  const loads = (target.smallSteps ? [...PLATES, ...SMALL_STEPS] : PLATES)
+    .map(([load]) => load)
+    .sort((x, y) => x - y);
+  const next = loads.find((load) => load > weight + 0.001);
   if (!next)
     return result(
       "hold",
