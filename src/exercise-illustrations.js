@@ -143,6 +143,33 @@ const halfKneelPress = (pressed) =>
     ],
     ["M62 84L84 84L84 104H95", "M62 84L48 104H30"],
   ) + dumbbell(pressed ? 73 : 78, pressed ? 18 : 44);
+const pullBar = line("M30 24H94", "movement-equipment");
+const chair = line("M82 86H102M84 86V104M100 86V104", "movement-support");
+// Hanging below the bar; rise lifts the body without bending the elbows.
+const hang = (
+  rise = 0,
+  legs = [
+    `M62 ${80 - rise}L60 ${92 - rise}L60 ${102 - rise}`,
+    `M62 ${80 - rise}L64 ${92 - rise}L64 ${102 - rise}`,
+  ],
+) =>
+  pullBar +
+  person(
+    [62, 40 - rise],
+    `M62 ${48 - rise}V${80 - rise}`,
+    [`M62 ${50 - rise}L52 37L46 24`, `M62 ${50 - rise}L72 37L78 24`],
+    legs,
+  );
+const pullTop = (legs = ["M62 56L60 68L60 78", "M62 56L64 68L64 78"]) =>
+  pullBar +
+  person(
+    [62, 13],
+    "M62 21V56",
+    ["M62 26L44 34L46 24", "M62 26L80 34L78 24"],
+    legs,
+  );
+const bandLoop = (bottom) =>
+  line(`M70 24V${bottom}H78V24`, "movement-equipment");
 const pushup = (low) =>
   person(
     low ? [106, 76] : [106, 49],
@@ -252,6 +279,36 @@ const sketches = {
   "Half-kneeling single-arm overhead press": [
     [halfKneelPress(false), halfKneelPress(true)],
     ["Weight at shoulder", "Press · ribs down"],
+  ],
+  "Scapular pull-up": [
+    [hang(), hang(5)],
+    ["Straight-arm hang", "Shoulder blades down"],
+  ],
+  "Foot-assisted pull-up": [
+    [
+      hang(0, ["M62 80L78 78L84 86", "M62 80L80 82L88 86"]) + chair,
+      pullTop(["M62 56L78 66L84 86", "M62 56L80 70L90 86"]) + chair,
+    ],
+    ["Feet on chair", "Pull · legs help"],
+  ],
+  "Band-assisted pull-up": [
+    [
+      hang(0, ["M62 80L62 92L74 96", "M62 80L64 92L64 102"]) + bandLoop(94),
+      pullTop(["M62 56L62 66L74 70", "M62 56L64 68L64 78"]) + bandLoop(68),
+    ],
+    ["Knee in band", "Chin over bar"],
+  ],
+  "Pull-up negative": [
+    [pullTop(), hang()],
+    ["Start at the top", "Lower 3–5 s"],
+  ],
+  "Chin-up": [
+    [hang(), pullTop()],
+    ["Active hang · palms in", "Chin over bar"],
+  ],
+  "Pull-up": [
+    [hang(), pullTop()],
+    ["Active hang · palms out", "Chin over bar"],
   ],
   "Full push-up": [
     [pushup(false), pushup(true)],

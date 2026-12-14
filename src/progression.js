@@ -1,4 +1,11 @@
-import { PLANS, PLATES, SMALL_STEPS, sortedWorkouts } from "./data.js";
+import {
+  PLANS,
+  PLATES,
+  SMALL_STEPS,
+  planExercise,
+  planSources,
+  sortedWorkouts,
+} from "./data.js";
 
 const normalize = (value) =>
   String(value || "")
@@ -113,7 +120,11 @@ export function analyzeProgression(workouts, target, template, options = {}) {
         );
       } else if (status === "band") {
         steps.push(
-          "Resistance: try a slightly stronger band or more tension. Record the band and setup in exercise notes.",
+          target.nextStage
+            ? "Assistance: try a lighter band. Record the band in exercise notes. Once your lightest band reaches this target, rename the exercise to “" +
+                target.nextStage +
+                "” in your next session; the plan continues from there."
+            : "Resistance: try a slightly stronger band or more tension. Record the band and setup in exercise notes.",
         );
         steps.push(
           "Reps: start near " +
@@ -123,6 +134,12 @@ export function analyzeProgression(workouts, target, template, options = {}) {
             ", then build back toward " +
             bounds.upper +
             " with controlled technique.",
+        );
+      } else if (status === "variation" && target.nextStage) {
+        steps.push(
+          "Next stage: " +
+            target.nextStage +
+            ". Your next session starts with it automatically. If it feels hard, do fewer reps with full rest; the rep range starts low on purpose.",
         );
       } else if (status === "variation") {
         steps.push(
@@ -328,7 +345,7 @@ export function analyzeProgression(workouts, target, template, options = {}) {
 // Plan exercises use the plan's targets unless the logged rep range was changed;
 // other exercises use their own logged targets.
 export function progressionTarget(item, template) {
-  const source = PLANS[template]?.exercises.find(
+  const source = planSources(template).find(
     (exercise) =>
       normalize(exercise.name) === normalize(item.name) &&
       Boolean(exercise.unilateral) === Boolean(item.unilateral) &&
@@ -338,6 +355,36 @@ export function progressionTarget(item, template) {
   return repBounds(item.range) && item.range !== source.range
     ? { ...source, range: item.range }
     : source;
+}
+
+// A staged exercise (e.g. the pull-up progression) starts at the stage logged last in
+// this plan and moves to the next stage once that one is ready for a harder variation.
+export function applyStages(draft, workouts) {
+  const same = (a, b) => normalize(a.name) === normalize(b.name);
+  for (const stages of PLANS[draft.template]?.stages || []) {
+    const index = draft.exercises.findIndex((item) =>
+      stages.some((stage) => same(stage, item)),
+    );
+    if (index < 0) continue;
+    const latest = sortedWorkouts(workouts)
+      .filter(
+        (workout) =>
+          workout.id !== draft.id &&
+          (workout.template || null) === draft.template,
+      )
+      .flatMap((workout) => workout.exercises)
+      .find((item) => stages.some((stage) => same(stage, item)));
+    let at = latest ? stages.findIndex((stage) => same(stage, latest)) : 0;
+    if (
+      stages[at].nextStage &&
+      analyzeProgression(workouts, stages[at], draft.template).status ===
+        "variation"
+    )
+      at = stages.findIndex((stage) => stage.name === stages[at].nextStage);
+    if (!same(stages[at], draft.exercises[index]))
+      draft.exercises[index] = planExercise(stages[at]);
+  }
+  return draft;
 }
 
 // New sessions start from the latest logged loads, or the next load once an increase is due.

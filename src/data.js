@@ -75,6 +75,66 @@ const smallSteps = (item) => ({
   smallSteps: true,
 });
 
+// Pull-up progression, easiest first. Workout B starts each session at the stage
+// you logged last and moves on once that stage's rep target is reached twice.
+const pullUpStage = (name, range, rest, note, nextStage, nextStep) => ({
+  ...exercise(
+    name,
+    3,
+    range,
+    0,
+    rest,
+    `${note} Stop for sharp or lingering elbow or shoulder pain and use more assistance.`,
+  ),
+  nextStage,
+  nextStep,
+});
+export const PULL_UP_STAGES = [
+  pullUpStage(
+    "Scapular pull-up",
+    "6–10",
+    90,
+    "Bodyweight. Stage 1 of 6. Before your sets, hang once for 20–30 s with active shoulders. Keep a chair beside the tower to step up and down.",
+    "Foot-assisted pull-up",
+  ),
+  pullUpStage(
+    "Foot-assisted pull-up",
+    "6–10",
+    120,
+    "Bodyweight. Stage 2 of 6. Use the parallel handles or a palms-facing grip. Use less leg help as you get stronger.",
+    "Band-assisted pull-up",
+  ),
+  pullUpStage(
+    "Band-assisted pull-up",
+    "5–8",
+    120,
+    "Stage 3 of 6. Log 0 kg and record the band in exercise notes. Use the parallel handles or a palms-facing grip. Progress to lighter bands.",
+    "Pull-up negative",
+  ),
+  pullUpStage(
+    "Pull-up negative",
+    "2–4",
+    150,
+    "Bodyweight. Stage 4 of 6. Keep the volume low and never go to failure: mild soreness is normal, elbow pain is not.",
+    "Chin-up",
+  ),
+  pullUpStage(
+    "Chin-up",
+    "1–5",
+    150,
+    "Bodyweight. Stage 5 of 6. Start with single reps and full rest; finish every set with 1–2 reps left.",
+    "Pull-up",
+  ),
+  pullUpStage(
+    "Pull-up",
+    "1–8",
+    150,
+    "Bodyweight. Stage 6 of 6. Finish every set with 1–2 reps left.",
+    null,
+    "Add load: wear a backpack holding a dumbbell and log it as “Weighted pull-up”.",
+  ),
+];
+
 export const PLANS = {
   A: {
     name: "Workout A",
@@ -179,7 +239,7 @@ export const PLANS = {
   B: {
     name: "Workout B",
     subtitle: "Hinge, press & arms",
-    muscles: "RDL · Bench press · Row · Lunge · Lats · Arms",
+    muscles: "RDL · Bench press · Row · Lunge · Pull-up · Arms",
     exercises: [
       nextStep(
         exercise(
@@ -218,14 +278,7 @@ export const PLANS = {
         "Weight per dumbbell. Rest after both legs.",
         true,
       ),
-      exercise(
-        "Dumbbell pullover",
-        2,
-        "10–15",
-        9.9,
-        90,
-        "One weight, not a pair. Pull with your lats rather than bending your elbows.",
-      ),
+      PULL_UP_STAGES[0],
       smallSteps(
         exercise(
           "Lateral raise",
@@ -270,14 +323,20 @@ export const PLANS = {
       "High knees",
       "Side-step punches",
     ],
+    stages: [PULL_UP_STAGES],
   },
+};
+
+// Every exercise a plan can prescribe, including progression stages not in its default list.
+export const planSources = (template) => {
+  const plan = PLANS[template];
+  return plan ? [...plan.exercises, ...(plan.stages || []).flat()] : [];
 };
 
 export function exerciseGuidance(item, template = null) {
   const key = exerciseNameKey(item.name);
-  const source = [PLANS[template], ...Object.values(PLANS)]
-    .filter(Boolean)
-    .flatMap((plan) => plan.exercises)
+  const source = [template, ...Object.keys(PLANS)]
+    .flatMap(planSources)
     .find((exercise) => exerciseNameKey(exercise.name) === key);
   // Resolve current notes by name so existing saves receive updated guidance too.
   return source?.note || exerciseTechnique(item.name) || item.guidance || "";
@@ -332,19 +391,19 @@ export function newWorkout(template = null) {
     template,
     // Retained for compatibility with existing cloud records.
     phase: plan ? "target" : "custom",
-    exercises: plan
-      ? plan.exercises.map((source) => {
-          const item = newExercise(source);
-          item.sets = Array.from({ length: source.sets }, () => ({
-            id: uid(),
-            reps: "",
-            rightReps: "",
-            weight: source.weight,
-          }));
-          return item;
-        })
-      : [newExercise()],
+    exercises: plan ? plan.exercises.map(planExercise) : [newExercise()],
   };
+}
+
+export function planExercise(source) {
+  const item = newExercise(source);
+  item.sets = Array.from({ length: source.sets }, () => ({
+    id: uid(),
+    reps: "",
+    rightReps: "",
+    weight: source.weight,
+  }));
+  return item;
 }
 
 const numeric = (value, min, max, integer = false) =>

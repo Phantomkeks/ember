@@ -3,11 +3,15 @@ import assert from "node:assert/strict";
 import {
   PLANS,
   newWorkout,
+  planExercise,
   prepareWorkout,
   validateBackup,
+  PULL_UP_STAGES,
+  exerciseGuidance,
 } from "../src/data.js";
 import {
   analyzeProgression,
+  applyStages,
   progressionReport,
   progressionTarget,
   repBounds,
@@ -345,4 +349,75 @@ test("a kettlebell load outside the plate guide prompts a switch to a dumbbell",
   assert.match(row.steps.join(" "), /load a dumbbell to 17\.4 kg/);
   const fromPlate = topSessions("B", "Supported single-arm row", 14.9);
   assert.doesNotMatch(fromPlate.steps.join(" "), /Equipment:/);
+});
+
+function stageSession(date, stage, reps, created = date) {
+  const draft = newWorkout("B");
+  draft.workout_date = date;
+  const item = planExercise(stage);
+  item.rir = 2;
+  item.sets.forEach((set) => {
+    set.reps = reps;
+  });
+  draft.exercises = [item];
+  return { ...prepareWorkout(draft), created_at: created };
+}
+const stageNamed = (name) =>
+  PULL_UP_STAGES.find((stage) => stage.name === name);
+const startB = (workouts) =>
+  applyStages(newWorkout("B"), workouts).exercises.find((item) =>
+    PULL_UP_STAGES.some((stage) => stage.name === item.name),
+  );
+
+test("Workout B starts the pull-up progression at the last logged stage", () => {
+  assert.equal(startB([]).name, "Scapular pull-up");
+  const foot = stageNamed("Foot-assisted pull-up");
+  const logged = [stageSession("2026-12-01", foot, 7)];
+  const item = startB(logged);
+  assert.equal(item.name, "Foot-assisted pull-up");
+  assert.equal(item.sets.length, 3);
+  assert.equal(item.range, "6–10");
+  assert.match(exerciseGuidance(item, "B"), /Stage 2 of 6/);
+});
+
+test("a stage reached twice moves the next session to the next stage", () => {
+  const scapular = stageNamed("Scapular pull-up");
+  const workouts = [
+    stageSession("2026-12-01", scapular, 10),
+    stageSession("2026-12-04", scapular, 10),
+  ];
+  const advice = analyzeProgression(workouts, scapular, "B");
+  assert.equal(advice.status, "variation");
+  assert.match(advice.steps.join(" "), /Next stage: Foot-assisted pull-up/);
+  assert.equal(startB(workouts).name, "Foot-assisted pull-up");
+  // Not yet at the target: stay.
+  workouts[1] = stageSession("2026-12-04", scapular, 8);
+  assert.equal(startB(workouts).name, "Scapular pull-up");
+});
+
+test("band-assisted pull-ups progress to lighter bands before negatives", () => {
+  const band = stageNamed("Band-assisted pull-up");
+  const workouts = [
+    stageSession("2026-12-01", band, 8),
+    stageSession("2026-12-04", band, 8),
+  ];
+  const advice = analyzeProgression(workouts, band, "B");
+  assert.equal(advice.status, "band");
+  assert.match(advice.steps.join(" "), /lighter band.*Pull-up negative/);
+  assert.equal(startB(workouts).name, "Band-assisted pull-up");
+  workouts.push(stageSession("2026-12-08", stageNamed("Pull-up negative"), 2));
+  assert.equal(startB(workouts).name, "Pull-up negative");
+});
+
+test("the final pull-up stage suggests adding load instead of another stage", () => {
+  const pullUp = stageNamed("Pull-up");
+  const workouts = [
+    stageSession("2026-12-01", pullUp, 8),
+    stageSession("2026-12-04", pullUp, 8),
+  ];
+  assert.match(
+    analyzeProgression(workouts, pullUp, "B").steps.join(" "),
+    /backpack/,
+  );
+  assert.equal(startB(workouts).name, "Pull-up");
 });
