@@ -8,7 +8,6 @@ import {
   newWorkout,
   prepareWorkout,
   setCount,
-  previousExercise,
   sortedWorkouts,
   validateBackup,
   WORKOUT_LIMITS,
@@ -136,8 +135,6 @@ test("history sorts by workout date then creation time without reordering its in
   const workouts = [earlier, later, tie];
   assert.deepEqual(sortedWorkouts(workouts), [tie, later, earlier]);
   assert.deepEqual(workouts, [earlier, later, tie]);
-  assert.equal(previousExercise(workouts, "Unknown exercise"), null);
-  assert.equal(previousExercise([], "Bench press"), null);
 });
 
 test("backup import rejects malformed structures and oversized text", () => {
@@ -260,17 +257,6 @@ test("invalid reps, missing weights and invalid RIR are rejected", () => {
   draft.exercises[0].sets[0].weight = 12.4;
   draft.exercises[0].rir = "11";
   assert.throws(() => prepareWorkout(draft), /RIR/);
-});
-test("previous exercise uses workout date, matches the name, and excludes the edited session", () => {
-  const old = loggedWorkout(),
-    recent = loggedWorkout();
-  old.workout_date = "2026-11-09";
-  recent.workout_date = "2026-11-11";
-  old.exercises[0].sets[0].reps = 10;
-  assert.equal(
-    previousExercise([old, recent], " BENCH PRESS ", recent.id).sets[0].reps,
-    10,
-  );
 });
 test("backup roundtrip preserves workout/exercise notes and rep values", () => {
   const workout = loggedWorkout();

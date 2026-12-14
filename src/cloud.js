@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { records, acknowledge, mergeRemote } from "./storage.js";
+import { validateWorkout } from "./data.js";
 
 export function validateConfig(url, key) {
   let parsed;
@@ -81,7 +82,7 @@ export async function synchronize(client, scope, userId) {
           created_at: item.created_at,
           updated_at: item.updated_at,
         },
-        { onConflict: "id" },
+        { onConflict: "user_id,id" },
       );
     }
     if (result.error) throw result.error;
@@ -99,5 +100,14 @@ export async function synchronize(client, scope, userId) {
     payloads.push(...data);
     if (data.length < 1000) break;
   }
-  await mergeRemote(scope, payloads);
+  // Remote rows are shown in the app, so they get the same checks as a backup import.
+  const valid = payloads.flatMap((row) => {
+    try {
+      const { user_id: _owner, ...workout } = validateWorkout(row);
+      return [{ ...workout, updated_at: row.updated_at }];
+    } catch {
+      return [];
+    }
+  });
+  await mergeRemote(scope, valid, new Set(payloads.map((row) => row.id)));
 }

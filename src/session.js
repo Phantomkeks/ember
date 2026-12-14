@@ -9,6 +9,7 @@ const routines = {
     ["Glute Bridges", "15 reps"],
     ["Knee Circles", "5 reps each direction"],
     ["Shoulder circles", "10 reps"],
+    ["Band Pull-Aparts", "2 × 15–20 with a light band, before pressing"],
     [
       "First main lift · 2 light sets",
       "Empty/light before working weight — especially on cold days before heavy lifts.",

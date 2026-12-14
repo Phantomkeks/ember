@@ -39,23 +39,22 @@ const exercise = (
   note: `${exerciseTechnique(name)} ${note}`.trim(),
   unilateral,
 });
-const bandPullApart = {
-  ...exercise(
-    "Band Pull-Aparts",
-    2,
-    "15–20",
-    0,
-    30,
-    "Use a light band; log 0 kg and record band resistance in exercise notes.",
-  ),
-  equipment: "band",
-};
+// Straight-knee raises train both calf muscles, so no separate seated raise is needed.
+const calfRaise = exercise(
+  "Supported single-leg calf raise",
+  3,
+  "10–20 / leg",
+  0,
+  90,
+  "Start with bodyweight. Rest after both legs. Start with the weaker side and match reps. When 20 reps feel easy, use a step edge for a full stretch, then hold a dumbbell in your free hand; log each variation under its own name.",
+  true,
+);
 
 export const PLANS = {
   A: {
     name: "Workout A",
     subtitle: "Squat, row & shoulders",
-    muscles: "Squat · Row · Push-up · Hamstrings · Shoulders",
+    muscles: "Squat · Row · Push-up · Hamstrings · Shoulders · Arms",
     exercises: [
       exercise(
         "Goblet squat",
@@ -63,7 +62,7 @@ export const PLANS = {
         "10–15",
         17.4,
         120,
-        "One weight, not a pair.",
+        "One weight, not a pair. Once 29.9 kg (the heaviest dumbbell) reaches 15 reps, switch to Bulgarian split squats.",
       ),
       exercise(
         "Dumbbell bent-over row",
@@ -82,12 +81,12 @@ export const PLANS = {
         "Bodyweight. Keep full and assisted reps separate; note any variation.",
       ),
       exercise(
-        "Hamstring bridge walkout",
-        2,
-        "4–8",
+        "Sliding leg curl",
+        3,
+        "6–12",
         0,
         90,
-        "One walk out and back = one cycle. Keep hips and ribs controlled. Sliding curls are a separate variation.",
+        "Bodyweight. Use sliders, towels on a smooth floor or socks. Log a single-leg version separately.",
       ),
       exercise("Lateral raise", 3, "10–20", 7.4, 90, "Weight per dumbbell."),
       exercise(
@@ -98,17 +97,18 @@ export const PLANS = {
         90,
         "Weight per dumbbell. Choose this load independently of lateral raises.",
       ),
+      exercise("Zottman Curls", 2, "8–15", 7.4, 90, "Weight per dumbbell."),
       exercise(
-        "Supported single-leg calf raise",
-        3,
-        "10–20 / leg",
-        0,
+        "Single-arm overhead triceps extension",
+        2,
+        "8–15 / arm",
+        7.4,
         90,
-        "Start with bodyweight. Rest after both legs. Start with the weaker side and match reps.",
+        "Start with the left arm and match the right. Rest after both arms.",
         true,
       ),
+      calfRaise,
       exercise("Dead bug", 2, "6–10 / side", 0, 75, "Bodyweight.", true),
-      bandPullApart,
     ],
     cardio: [
       "Side-step punches",
@@ -124,7 +124,7 @@ export const PLANS = {
   B: {
     name: "Workout B",
     subtitle: "Hinge, press & arms",
-    muscles: "RDL · Bench press · Row · Lunge · Arms",
+    muscles: "RDL · Bench press · Row · Lunge · Lats · Arms",
     exercises: [
       exercise(
         "Dumbbell Romanian deadlift",
@@ -161,6 +161,14 @@ export const PLANS = {
         true,
       ),
       exercise(
+        "Dumbbell pullover",
+        2,
+        "10–15",
+        9.9,
+        90,
+        "One weight, not a pair. Pull with your lats rather than bending your elbows.",
+      ),
+      exercise(
         "Lateral raise",
         2,
         "10–20",
@@ -178,16 +186,8 @@ export const PLANS = {
         "Start with the left arm and match the right. Rest after both arms.",
         true,
       ),
-      exercise(
-        "Seated calf raise",
-        2,
-        "12–25",
-        9.9,
-        90,
-        "Pad the weights and adjust to the rep range.",
-      ),
+      calfRaise,
       exercise("Reverse crunch", 2, "10–20", 0, 60, "Bodyweight."),
-      bandPullApart,
     ],
     cardio: [
       "Jumping jack + side punches",
@@ -409,17 +409,6 @@ export function sortedWorkouts(workouts) {
   );
 }
 
-export function previousExercise(workouts, name, excludeId) {
-  for (const workout of sortedWorkouts(workouts)) {
-    if (workout.id === excludeId) continue;
-    const result = workout.exercises.find(
-      (item) => item.name.trim().toLowerCase() === name.trim().toLowerCase(),
-    );
-    if (result) return result;
-  }
-  return null;
-}
-
 export function validateBackup(data) {
   if (
     !data ||
@@ -433,69 +422,75 @@ export function validateBackup(data) {
     );
   const seen = new Set();
   return data.workouts.map((item) => {
-    if (
-      !item ||
-      typeof item.id !== "string" ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-        item.id,
-      ) ||
-      seen.has(item.id)
-    )
+    if (seen.has(item?.id))
       throw new Error(
         "The backup contains an invalid or duplicate workout ID.",
       );
-    seen.add(item.id);
-    if (
-      typeof item.name !== "string" ||
-      item.name.length > 160 ||
-      typeof item.comment !== "string" ||
-      item.comment.length > 10000 ||
-      !Array.isArray(item.exercises) ||
-      item.exercises.length > WORKOUT_LIMITS.exercises
+    seen.add(item?.id);
+    return validateWorkout(item);
+  });
+}
+
+// Checks one stored workout from a backup or the cloud and normalizes it for display.
+export function validateWorkout(item) {
+  if (
+    !item ||
+    typeof item.id !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      item.id,
     )
-      throw new Error("The backup contains an invalid workout.");
-    for (const exercise of item.exercises) {
-      if (
-        !exercise ||
-        typeof exercise.name !== "string" ||
-        exercise.name.length > 160 ||
-        typeof exercise.comment !== "string" ||
-        exercise.comment.length > 10000 ||
-        !Array.isArray(exercise.sets) ||
-        exercise.sets.length > WORKOUT_LIMITS.sets ||
-        typeof exercise.unilateral !== "boolean" ||
-        exercise.sets.some(
-          (set) => !set || typeof set !== "object" || Array.isArray(set),
-        )
+  )
+    throw new Error("The backup contains an invalid or duplicate workout ID.");
+  if (
+    typeof item.name !== "string" ||
+    item.name.length > 160 ||
+    typeof item.comment !== "string" ||
+    item.comment.length > 10000 ||
+    !Array.isArray(item.exercises) ||
+    item.exercises.length > WORKOUT_LIMITS.exercises
+  )
+    throw new Error("The backup contains an invalid workout.");
+  for (const exercise of item.exercises) {
+    if (
+      !exercise ||
+      typeof exercise.name !== "string" ||
+      exercise.name.length > 160 ||
+      typeof exercise.comment !== "string" ||
+      exercise.comment.length > 10000 ||
+      !Array.isArray(exercise.sets) ||
+      exercise.sets.length > WORKOUT_LIMITS.sets ||
+      typeof exercise.unilateral !== "boolean" ||
+      exercise.sets.some(
+        (set) => !set || typeof set !== "object" || Array.isArray(set),
       )
-        throw new Error("The backup contains an invalid exercise.");
-    }
-    if (!validDate(item.workout_date))
-      throw new Error("The backup contains an invalid date.");
-    // Optional fields may be absent in older or hand-edited backups.
-    const exercises = item.exercises.map((exercise) => ({
-      ...exercise,
-      rir: exercise.rir ?? "",
-      rest: exercise.rest ?? "",
-      sets: exercise.sets.map((set) => ({
-        ...set,
-        reps: set.reps ?? "",
-        rightReps: set.rightReps ?? "",
-        weight: set.weight ?? "",
-      })),
-    }));
-    return prepareWorkout({
-      ...item,
-      exercises,
-      created_at:
-        typeof item.created_at === "string" &&
-        !Number.isNaN(Date.parse(item.created_at))
-          ? item.created_at
-          : new Date().toISOString(),
-      template: ["A", "B"].includes(item.template) ? item.template : null,
-      phase: ["intro", "target", "custom"].includes(item.phase)
-        ? item.phase
-        : "custom",
-    });
+    )
+      throw new Error("The backup contains an invalid exercise.");
+  }
+  if (!validDate(item.workout_date))
+    throw new Error("The backup contains an invalid date.");
+  // Optional fields may be absent in older or hand-edited backups.
+  const exercises = item.exercises.map((exercise) => ({
+    ...exercise,
+    rir: exercise.rir ?? "",
+    rest: exercise.rest ?? "",
+    sets: exercise.sets.map((set) => ({
+      ...set,
+      reps: set.reps ?? "",
+      rightReps: set.rightReps ?? "",
+      weight: set.weight ?? "",
+    })),
+  }));
+  return prepareWorkout({
+    ...item,
+    exercises,
+    created_at:
+      typeof item.created_at === "string" &&
+      !Number.isNaN(Date.parse(item.created_at))
+        ? item.created_at
+        : new Date().toISOString(),
+    template: ["A", "B"].includes(item.template) ? item.template : null,
+    phase: ["intro", "target", "custom"].includes(item.phase)
+      ? item.phase
+      : "custom",
   });
 }

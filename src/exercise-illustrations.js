@@ -117,6 +117,17 @@ const press = (extended) =>
   ) +
   dumbbell(extended ? 40 : 44, extended ? 25 : 45) +
   dumbbell(extended ? 48 : 52, extended ? 25 : 45);
+const pullover = (overhead) =>
+  bench(17, 79, 78) +
+  person(
+    [22, 70],
+    "M30 73H77",
+    overhead
+      ? ["M40 73L23 58L6 52", "M44 73L26 57L9 50"]
+      : ["M40 73L41 50L43 30", "M44 73L45 50L45 30"],
+    ["M77 73L88 89V104H101", "M77 73L82 89V104H94"],
+  ) +
+  (overhead ? dumbbell(7, 50, 70) : dumbbell(44, 28));
 const pushup = (low) =>
   person(
     low ? [106, 76] : [106, 49],
@@ -231,6 +242,10 @@ const sketches = {
     [bridge(true), bridge(true, true)],
     ["Lift hips", "Small heel steps"],
   ],
+  "Sliding leg curl": [
+    [bridge(true, true), bridge(true)],
+    ["Hips up · legs long", "Curl heels in"],
+  ],
   "Lateral raise": [
     [
       weightStand,
@@ -300,6 +315,10 @@ const sketches = {
         dumbbell(64, 81),
     ],
     ["Stand balanced", "Step back · lower"],
+  ],
+  "Dumbbell pullover": [
+    [pullover(false), pullover(true)],
+    ["Weight over chest", "Arc behind head"],
   ],
   "Zottman Curls": [
     [

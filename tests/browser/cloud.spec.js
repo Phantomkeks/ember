@@ -99,7 +99,8 @@ async function mockSupabase(page) {
         const row = request.postDataJSON();
         if (row.user_id !== owner)
           return respond({ code: "42501", message: "Owner mismatch" }, 403);
-        backend.rows.set(row.id, structuredClone(row));
+        // Rows are keyed per account, like the (user_id, id) primary key.
+        backend.rows.set(row.user_id + ":" + row.id, structuredClone(row));
         if (backend.pauseWrite) {
           const pause = backend.pauseWrite;
           backend.pauseWrite = null;
@@ -110,7 +111,7 @@ async function mockSupabase(page) {
       }
       if (request.method() === "DELETE") {
         const id = url.searchParams.get("id")?.replace("eq.", "");
-        if (backend.rows.get(id)?.user_id === owner) backend.rows.delete(id);
+        backend.rows.delete(owner + ":" + id);
         return route.fulfill({ status: 204, headers });
       }
       return respond(

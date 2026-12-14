@@ -60,6 +60,23 @@ export async function saveWorkout(scope, payload, deleted = false) {
   return row;
 }
 
+export async function removeWorkout(scope, id) {
+  await transaction("workouts", "readwrite", (store) =>
+    store.delete(`${scope}:${id}`),
+  );
+}
+
+// Older versions kept deletion markers for device workouts, which never sync.
+export async function purgeDeviceDeletions() {
+  await transaction("workouts", "readwrite", (store) => {
+    const request = store.getAll();
+    request.onsuccess = () => {
+      for (const row of request.result)
+        if (row.scope === "device" && row.deleted) store.delete(row.key);
+    };
+  });
+}
+
 export async function acknowledge(row) {
   return transaction("workouts", "readwrite", (store) => {
     const request = store.get(row.key);
@@ -72,7 +89,12 @@ export async function acknowledge(row) {
   });
 }
 
-export async function mergeRemote(scope, payloads) {
+// remoteIds includes rows that failed validation, so their local copies are kept.
+export async function mergeRemote(
+  scope,
+  payloads,
+  remoteIds = new Set(payloads.map((payload) => payload.id)),
+) {
   return transaction("workouts", "readwrite", (store) => {
     const request = store.getAll();
     request.onsuccess = () => {
@@ -81,7 +103,6 @@ export async function mergeRemote(scope, payloads) {
           .filter((row) => row.scope === scope)
           .map((row) => [row.id, row]),
       );
-      const remoteIds = new Set(payloads.map((payload) => payload.id));
       for (const payload of payloads) {
         const current = existing.get(payload.id);
         if (!current?.dirty)

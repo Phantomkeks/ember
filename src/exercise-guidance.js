@@ -7,6 +7,8 @@ const technique = {
     "Place hands just wider than shoulders and keep a straight line from head to heels as you lower and press up. Keep elbows roughly 30–45° from your torso; use a stable incline if your hips sag or shoulders hurt.",
   "Hamstring bridge walkout":
     "Lie on your back with knees bent, lift your hips and take small heel steps out, then back in. Keep ribs down and hips level; shorten the walkout if your lower back arches or hamstrings cramp.",
+  "Sliding leg curl":
+    "Lie on your back with heels on sliders or towels, lift your hips and slide your heels out until your legs are nearly straight, then curl them back in. Keep hips up and ribs down; lower your hips or shorten the slide if your lower back arches or hamstrings cramp.",
   "Lateral raise":
     "With soft elbows, lift the dumbbells slightly in front of your sides to about shoulder height, then lower slowly. Keep shoulders down and wrists neutral; use lighter weights instead of swinging or shrugging.",
   "Rear-delt fly":
@@ -25,6 +27,8 @@ const technique = {
     "Support your free hand on a sturdy bench, hinge with a neutral back and pull the weight toward your hip, then lower slowly. Keep hips and shoulders square; avoid twisting or jerking to lift the weight.",
   "Dumbbell reverse lunge":
     "Hold weights at your sides, step one foot back and bend both knees, then push through the front foot to stand. Keep feet hip-width apart and the front knee tracking with your toes; shorten the step or use support if you wobble.",
+  "Dumbbell pullover":
+    "Lie on a stable bench and hold one dumbbell with both hands over your chest. With softly bent elbows, lower it in an arc behind your head to a comfortable stretch, then pull it back over your chest. Keep ribs down and elbow angle fixed; avoid arching your back or forcing the shoulder range.",
   "Zottman Curls":
     "Keep elbows at your sides, curl with palms up, rotate palms down at the top and lower slowly before resetting. Keep wrists straight and torso still; reduce the load if rotation hurts or you need to swing.",
   "Single-arm overhead triceps extension":

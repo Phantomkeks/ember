@@ -20,6 +20,8 @@ export function repBounds(range) {
   return lower > 0 && upper >= lower ? { lower, upper } : null;
 }
 
+// History is kept per plan: an exercise in both A and B (e.g. lateral raises) has
+// different set counts there, so each plan's sessions are compared only with each other.
 export function exerciseHistory(workouts, target, template, options = {}) {
   return sortedWorkouts(workouts)
     .filter(
@@ -81,7 +83,7 @@ export function analyzeProgression(workouts, target, template, options = {}) {
       if (status === "increase" || status === "consider") {
         steps.push(
           (status === "consider"
-            ? "Weight: if you had at least 2 reps left in both sessions, try "
+            ? "Weight: if you had at least 1 rep left in both sessions, try "
             : "Weight: use ") +
             base.targetWeight +
             " kg (+" +
@@ -126,7 +128,7 @@ export function analyzeProgression(workouts, target, template, options = {}) {
             bounds.upper +
             " on every set" +
             sides +
-            " on another day. Finish the last set with at least 2 reps left.",
+            " on another day. Finish the last set with at least 1 rep left.",
         );
       } else if (status === "build" || status === "rebuilding") {
         steps.push(
@@ -143,7 +145,7 @@ export function analyzeProgression(workouts, target, template, options = {}) {
         steps.push(
           "Resistance: keep " +
             resistance +
-            ". Complete every planned set with controlled technique and at least 2 reps left on the last set.",
+            ". Complete every planned set with controlled technique and at least 1 rep left on the last set.",
         );
       }
       steps.push("Sets: keep " + planned + ".");
@@ -252,26 +254,27 @@ export function analyzeProgression(workouts, target, template, options = {}) {
   const lastTwo = [latest, previous];
   if (
     lastTwo.some(
-      (entry) => filled(entry.exercise.rir) && Number(entry.exercise.rir) < 2,
+      // The plan trains at 1–3 RIR, so only a set taken to failure blocks an increase.
+      (entry) => filled(entry.exercise.rir) && Number(entry.exercise.rir) < 1,
     )
   )
     return result(
       "hold",
       "Keep this resistance",
-      "You reached the upper rep target twice, but had fewer than 2 reps left on the last set in at least one session. Repeat at this resistance until you have more room to progress.",
+      "You reached the upper rep target twice, but took the last set to failure (0 reps left) in at least one session. Repeat at this resistance until you have at least 1 rep left.",
     );
   const missingEffort = lastTwo.some((entry) => !filled(entry.exercise.rir));
   if (isBand(target))
     return result(
       "band",
       "Consider a stronger band",
-      "You reached the upper rep target in two consecutive sessions on different days. Increase only if both used the same band and tension, with controlled technique and at least 2 reps left on the last set.",
+      "You reached the upper rep target in two consecutive sessions on different days. Increase only if both used the same band and tension, with controlled technique and at least 1 rep left on the last set.",
     );
   if (weight === 0)
     return result(
       "variation",
       "Consider a harder variation",
-      "You reached the upper rep target in two consecutive sessions on different days. Try a harder variation only if technique was controlled and you had at least 2 reps left on the last set in both sessions.",
+      "You reached the upper rep target in two consecutive sessions on different days. Try a harder variation only if technique was controlled and you had at least 1 rep left on the last set in both sessions.",
     );
   const next = PLATES.find(([load]) => load > weight + 0.001)?.[0];
   if (!next)
@@ -296,12 +299,13 @@ export function analyzeProgression(workouts, target, template, options = {}) {
       weight +
       " kg in two consecutive sessions on different days. " +
       (missingEffort
-        ? "Last-set effort is missing for one or both sessions. Increase only if you had at least 2 reps left with controlled technique in each session; otherwise, repeat this weight and record your last-set RIR."
-        : "You had at least 2 reps left on the last set in both."),
+        ? "Last-set effort is missing for one or both sessions. Increase only if you had at least 1 rep left with controlled technique in each session; otherwise, repeat this weight and record your last-set RIR."
+        : "You had at least 1 rep left on the last set in both."),
   );
 }
 
-// Plan exercises use the plan's targets; other exercises use their own logged targets.
+// Plan exercises use the plan's targets unless the logged rep range was changed;
+// other exercises use their own logged targets.
 export function progressionTarget(item, template) {
   const source = PLANS[template]?.exercises.find(
     (exercise) =>
@@ -309,7 +313,27 @@ export function progressionTarget(item, template) {
       Boolean(exercise.unilateral) === Boolean(item.unilateral) &&
       isBand(exercise) === isBand(item),
   );
-  return source || { ...item, plannedSets: item.plannedSets || 0 };
+  if (!source) return { ...item, plannedSets: item.plannedSets || 0 };
+  return repBounds(item.range) && item.range !== source.range
+    ? { ...source, range: item.range }
+    : source;
+}
+
+// New sessions start from the latest logged loads, or the next load once an increase is due.
+export function startingWeights(workouts, item, template) {
+  const advice = analyzeProgression(
+    workouts,
+    progressionTarget(item, template),
+    template,
+  );
+  if (advice.status === "increase")
+    return item.sets.map(() => advice.targetWeight);
+  const latest = advice.history[0]?.exercise;
+  if (!latest?.sets.length) return null;
+  return item.sets.map((_, index) => {
+    const set = latest.sets[Math.min(index, latest.sets.length - 1)];
+    return filled(set.weight) ? Number(set.weight) : "";
+  });
 }
 
 export function progressionReport(workouts) {

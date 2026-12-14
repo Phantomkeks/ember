@@ -76,7 +76,7 @@ test("progression report shows evidence, filters plans and opens saved sessions"
   ).toBeVisible();
   await expect(card.locator(".progression-results li")).toHaveCount(2);
   await expect(card).toContainText(
-    "at least 2 reps left on the last set in both",
+    "at least 1 rep left on the last set in both",
   );
   await page
     .getByRole("group", { name: "Filter progression" })
@@ -107,17 +107,14 @@ test("progression has its own tab and keeps the workout draft intact", async ({
   await seed(page, [record(6), record(3)]);
   await page.getByRole("button", { name: /Start Workout B/ }).click();
   const card = page.locator('[data-exercise-card="1"]');
-  // The editor shows the recommendation but keeps the plan's starting weight.
+  // The editor shows the recommendation and starts every set at the new weight.
   await expect(card.locator(".next-target > summary")).toHaveText(
     "Next: Increase to 17.4 kg",
   );
-  await expect(card.locator('[data-set="0"][data-field="weight"]')).toHaveValue(
-    String(source.weight),
-  );
   for (let i = 0; i < source.sets; i++)
-    await card
-      .locator('[data-set="' + i + '"][data-field="weight"]')
-      .fill("17.4");
+    await expect(
+      card.locator('[data-set="' + i + '"][data-field="weight"]'),
+    ).toHaveValue("17.4");
   await card.locator(".exercise-notes > summary").click();
   await expect(card.getByLabel("Target rep range")).toHaveValue(source.range);
   await card.getByLabel("Target rep range").fill("6–10");
@@ -181,7 +178,7 @@ test("report explains the next workout and clears an increase prompt after heavi
     "Keep your planned set count.",
   );
   await expect(page.locator(".progression-guide")).toContainText(
-    "2 reps in reserve (RIR): you could do two more controlled reps.",
+    "1 rep in reserve (RIR): you could do at least one more controlled rep.",
   );
   const heavier = record(3);
   heavier.exercises[0].sets.forEach((set) => {

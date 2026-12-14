@@ -1,7 +1,9 @@
 import {
   analyzeProgression,
+  exerciseHistory,
   progressionReport,
   progressionTarget,
+  startingWeights,
 } from "./progression.js";
 import { RestTimer, restTimerMarkup, formatRest } from "./rest-timer.js";
 import { routineSection, planNotes } from "./session.js";
@@ -14,14 +16,20 @@ import {
   newWorkout,
   newExercise,
   prepareWorkout,
-  previousExercise,
   setCount,
   sortedWorkouts,
   validateBackup,
   uid,
   WORKOUT_LIMITS,
 } from "./data.js";
-import { records, saveWorkout, getDraft, saveDraft } from "./storage.js";
+import {
+  records,
+  saveWorkout,
+  removeWorkout,
+  purgeDeviceDeletions,
+  getDraft,
+  saveDraft,
+} from "./storage.js";
 import {
   validateConfig,
   makeClient,
@@ -316,7 +324,7 @@ function progressionPage() {
   return (
     '<button class="text-button back-button" data-action="navigate" data-view="history">' +
     icon("back") +
-    ' History</button><section class="page-intro compact"><p class="eyebrow">BUILD ON YOUR RESULTS</p><h1>Progression<span class="orange">.</span></h1><p class="intro-copy">Know when to add reps or resistance.</p></section><p class="helper progression-explanation">Progressive overload means gradually increasing the challenge as you get stronger. Build reps first, then increase resistance.</p><details class="panel reference-card progression-guide"><summary>How progressive overload works</summary><div><p><strong>Build reps.</strong> Keep your resistance and planned sets steady. Aim for one more total rep across your sets, within the target range and with controlled technique.</p><p><strong>Increase resistance.</strong> Reach the upper rep target on every set in two consecutive sessions on different days at the same resistance. In both, finish the last set with at least 2 reps in reserve (RIR): you could do two more controlled reps. Then try the smallest suitable weight increase, a stronger band or a harder variation.</p><p><strong>Repeat the cycle.</strong> Start near the lower end of your rep range and build up again. Keep your planned set count. Consider an extra set only if progress has stalled across several sessions, recovery is good and you want more training volume. Change one thing at a time.</p><p><strong>Example: 3 × 8–12.</strong> Reach 12 reps on all three sets, repeat at the same resistance on another day, then increase resistance and build from about 8 reps per set.</p><p class="helper">Use the guidance below to adjust your next workout. Dumbbell loads are per dumbbell.</p></div></details><div class="segmented progression-filters" role="group" aria-label="Filter progression">' +
+    ' History</button><section class="page-intro compact"><p class="eyebrow">BUILD ON YOUR RESULTS</p><h1>Progression<span class="orange">.</span></h1><p class="intro-copy">Know when to add reps or resistance.</p></section><p class="helper progression-explanation">Progressive overload means gradually increasing the challenge as you get stronger. Build reps first, then increase resistance.</p><details class="panel reference-card progression-guide"><summary>How progressive overload works</summary><div><p><strong>Build reps.</strong> Keep your resistance and planned sets steady. Aim for one more total rep across your sets, within the target range and with controlled technique.</p><p><strong>Increase resistance.</strong> Reach the upper rep target on every set in two consecutive sessions on different days at the same resistance. In both, finish the last set with at least 1 rep in reserve (RIR): you could do at least one more controlled rep. Then try the smallest suitable weight increase, a stronger band or a harder variation.</p><p><strong>Repeat the cycle.</strong> Start near the lower end of your rep range and build up again. Keep your planned set count. Consider an extra set only if progress has stalled across several sessions, recovery is good and you want more training volume. Change one thing at a time.</p><p><strong>Example: 3 × 8–12.</strong> Reach 12 reps on all three sets, repeat at the same resistance on another day, then increase resistance and build from about 8 reps per set.</p><p class="helper">Use the guidance below to adjust your next workout. Dumbbell loads are per dumbbell.</p></div></details><div class="segmented progression-filters" role="group" aria-label="Filter progression">' +
     filters +
     "</div>" +
     (cards.length
@@ -420,7 +428,13 @@ function exerciseCard(item, index) {
       (source) => source.name === item.name,
     )?.rest ||
     90;
-  const previous = previousExercise(state.workouts, item.name, state.draft.id);
+  // Same matching as progression: same plan, sides and equipment, not after this session's date.
+  const previous = item.name.trim()
+    ? exerciseHistory(state.workouts, item, state.draft.template, {
+        excludeId: state.draft.id,
+        beforeDate: state.draft.workout_date,
+      })[0]?.exercise
+    : null;
   const prefix = `exercise-${index}`;
   const advice = item.name.trim()
     ? analyzeProgression(
@@ -440,11 +454,11 @@ function exerciseCard(item, index) {
 function detailPage() {
   const workout = state.workouts.find((item) => item.id === state.detailId);
   if (!workout) return "<p>Workout not found.</p>";
-  return `<button class="text-button back-button" data-action="navigate" data-view="history">${icon("back")} History</button><section class="page-intro compact"><p class="eyebrow">${escape(dateText(workout.workout_date))}</p><h1>${escape(workout.name)}<span class="orange">.</span></h1><p class="intro-copy">${workout.exercises.length} exercises · ${setCount(workout)} working sets</p></section><div class="detail-actions"><button class="button primary" data-action="repeat">${icon("plus")} Repeat workout</button><button class="button secondary" data-action="edit">Edit</button></div>${workout.comment ? `<section class="panel saved-notes"><p class="micro-label">WORKOUT NOTES</p><p class="preserve-lines">${escape(workout.comment)}</p></section>` : ""}${routineSection("warmup", workout)}<div class="saved-exercises">${workout.exercises.map((item, index) => `<section class="panel saved-exercise"><h2><span class="orange">${String(index + 1).padStart(2, "0")}</span> ${escape(item.name)}</h2>${planNotes(item, workout.template)}<div class="saved-sets">${item.sets.map((set, setIndex) => `<div><span>Set ${setIndex + 1}</span><strong>${set.reps}${item.unilateral ? ` L / ${set.rightReps} R` : ""} <span>reps</span></strong><strong>${item.equipment === "band" ? "Band resistance" : set.weight === 0 ? "Bodyweight" : `${set.weight} <span>kg</span>`}</strong></div>`).join("")}</div>${item.rir !== "" || item.rest !== "" ? `<p class="saved-metrics">${item.rir !== "" ? `Last-set RIR: ${item.rir}` : ""}${item.rir !== "" && item.rest !== "" ? " · " : ""}${item.rest !== "" ? `Rest: ${item.rest} sec` : ""}</p>` : ""}${item.comment ? `<p class="preserve-lines exercise-saved-comment">${escape(item.comment)}</p>` : ""}</section>`).join("")}</div>${routineSection("cardio", workout)}${routineSection("cooldown", workout)}<button class="text-button danger delete-workout" data-action="delete">${icon("trash")} Delete workout</button>`;
+  return `<button class="text-button back-button" data-action="navigate" data-view="history">${icon("back")} History</button><section class="page-intro compact"><p class="eyebrow">${escape(dateText(workout.workout_date))}</p><h1>${escape(workout.name)}<span class="orange">.</span></h1><p class="intro-copy">${workout.exercises.length} exercises · ${setCount(workout)} working sets</p></section><div class="detail-actions"><button class="button primary" data-action="repeat">${icon("plus")} Repeat workout</button><button class="button secondary" data-action="edit">Edit</button></div>${workout.comment ? `<section class="panel saved-notes"><p class="micro-label">WORKOUT NOTES</p><p class="preserve-lines">${escape(workout.comment)}</p></section>` : ""}${routineSection("warmup", workout)}<div class="saved-exercises">${workout.exercises.map((item, index) => `<section class="panel saved-exercise"><h2><span class="orange">${String(index + 1).padStart(2, "0")}</span> ${escape(item.name)}</h2>${planNotes(item, workout.template)}<div class="saved-sets">${item.sets.map((set, setIndex) => `<div><span>Set ${setIndex + 1}</span><strong>${escape(set.reps)}${item.unilateral ? ` L / ${escape(set.rightReps)} R` : ""} <span>reps</span></strong><strong>${item.equipment === "band" ? "Band resistance" : set.weight === 0 ? "Bodyweight" : `${escape(set.weight)} <span>kg</span>`}</strong></div>`).join("")}</div>${item.rir !== "" || item.rest !== "" ? `<p class="saved-metrics">${item.rir !== "" ? `Last-set RIR: ${escape(item.rir)}` : ""}${item.rir !== "" && item.rest !== "" ? " · " : ""}${item.rest !== "" ? `Rest: ${escape(item.rest)} sec` : ""}</p>` : ""}${item.comment ? `<p class="preserve-lines exercise-saved-comment">${escape(item.comment)}</p>` : ""}</section>`).join("")}</div>${routineSection("cardio", workout)}${routineSection("cooldown", workout)}<button class="text-button danger delete-workout" data-action="delete">${icon("trash")} Delete workout</button>`;
 }
 
 function planPage() {
-  return `<section class="page-intro compact"><p class="eyebrow">MUSCLE GROWTH · A / B</p><h1>A plan to<br>grow with<span class="orange">.</span></h1></section><section class="panel schedule-panel"><div><h2>Three days. Keep alternating.</h2><p>Train Monday, Wednesday and Friday, with at least one rest day between strength sessions.</p></div><div class="schedule"><span></span><span>MON</span><span>WED</span><span>FRI</span><span>Week 1</span><strong>A</strong><strong>B</strong><strong>A</strong><span>Week 2</span><strong>B</strong><strong>A</strong><strong>B</strong></div></section><p class="helper">Sets and loads below are editable starting suggestions. Adjust them as performance and recovery allow.</p><div class="plan-grid">${["A", "B"].map((key) => `<section class="panel plan-card"><div class="plan-card-heading"><span class="workout-letter ${key === "B" ? "letter-b" : ""}">${key}</span><div><h2>Workout ${key}</h2><p>${PLANS[key].subtitle}</p></div></div><div class="plan-table-header"><span>EXERCISE</span><span>SETS</span></div>${PLANS[key].exercises.map((item) => `<details class="plan-exercise"><summary><span><strong>${escape(item.name)}</strong><small>${escape(item.range)} reps · ${item.equipment === "band" ? "Band resistance" : item.weight === 0 ? "Bodyweight" : `${item.weight} kg`}</small></span><span class="plan-set-count">${item.sets}</span></summary>${exerciseIllustration(item.name, key)}<p>${escape(item.note)}</p><p class="helper">Suggested rest: ${restLabel(item.rest)}${item.unilateral ? " after both sides" : ""}.</p></details>`).join("")}<p class="helper">${PLANS[key].exercises.reduce((n, e) => n + e.sets, 0)} working sets.</p><button class="button secondary full-width" data-action="start" data-template="${key}">${icon("plus")} Start Workout ${key}</button></section>`).join("")}</div><div class="plan-reference">${routineSection("warmup", null)}${routineSection("cardio", null)}${routineSection("cooldown", null)}<details class="panel reference-card"><summary>Effort, rest & progression</summary><div><p>Keep most working sets at 1–3 reps in reserve (RIR); start new movements near 3 RIR. Use controlled technique and take enough rest to maintain performance.</p><p>When every set reaches the top of its rep range with at least 2 RIR on the last set, repeat that result at the next appearance. Then increase by the smallest balanced increment and rebuild from the lower end.</p><p>The smallest increase with your current plates is 2.5 kg per dumbbell. Progress reps first if that jump is too large. Arm and shoulder exercises can extend toward 20–25 controlled reps.</p><p>Use the same load and reps on both sides for unilateral exercises. Record actual rest and final-set RIR in Notes & details.</p></div></details><details class="panel reference-card"><summary>Dumbbell plate guide</summary><div><p>Each unloaded dumbbell is 2.4 kg including its collars. Loads are per dumbbell. Match the plates on both ends and, for a pair, all four ends.</p><div class="plate-table"><div><strong>Per dumbbell</strong><strong>Plates on each end (kg)</strong></div>${PLATES.map(([weight, plates]) => `<div><span>${weight} kg</span><span>${plates}</span></div>`).join("")}</div><p class="helper">Inventory: 4 × 1.25 kg, 4 × 2.5 kg, 8 × 5 kg. All combinations above fit the shared plate inventory; handle capacity and sleeve space still apply.</p></div></details></div>`;
+  return `<section class="page-intro compact"><p class="eyebrow">MUSCLE GROWTH · A / B</p><h1>A plan to<br>grow with<span class="orange">.</span></h1></section><section class="panel schedule-panel"><div><h2>Three days. Keep alternating.</h2><p>Train Monday, Wednesday and Friday, with at least one rest day between strength sessions.</p></div><div class="schedule"><span></span><span>MON</span><span>WED</span><span>FRI</span><span>Week 1</span><strong>A</strong><strong>B</strong><strong>A</strong><span>Week 2</span><strong>B</strong><strong>A</strong><strong>B</strong></div></section><p class="helper">Sets and loads below are editable starting suggestions. Adjust them as performance and recovery allow.</p><div class="plan-grid">${["A", "B"].map((key) => `<section class="panel plan-card"><div class="plan-card-heading"><span class="workout-letter ${key === "B" ? "letter-b" : ""}">${key}</span><div><h2>Workout ${key}</h2><p>${PLANS[key].subtitle}</p></div></div><div class="plan-table-header"><span>EXERCISE</span><span>SETS</span></div>${PLANS[key].exercises.map((item) => `<details class="plan-exercise"><summary><span><strong>${escape(item.name)}</strong><small>${escape(item.range)} reps · ${item.equipment === "band" ? "Band resistance" : item.weight === 0 ? "Bodyweight" : `${item.weight} kg`}</small></span><span class="plan-set-count">${item.sets}</span></summary>${exerciseIllustration(item.name, key)}<p>${escape(item.note)}</p><p class="helper">Suggested rest: ${restLabel(item.rest)}${item.unilateral ? " after both sides" : ""}.</p></details>`).join("")}<p class="helper">${PLANS[key].exercises.reduce((n, e) => n + e.sets, 0)} working sets.</p><button class="button secondary full-width" data-action="start" data-template="${key}">${icon("plus")} Start Workout ${key}</button></section>`).join("")}</div><div class="plan-reference">${routineSection("warmup", null)}${routineSection("cardio", null)}${routineSection("cooldown", null)}<details class="panel reference-card"><summary>Effort, rest & progression</summary><div><p>Keep most working sets at 1–3 reps in reserve (RIR); start new movements near 3 RIR. Use controlled technique and take enough rest to maintain performance.</p><p>When every set reaches the top of its rep range with at least 1 RIR on the last set, repeat that result at the next appearance. Then increase by the smallest balanced increment and rebuild from the lower end.</p><p>The smallest increase with your current plates is 2.5 kg per dumbbell. Progress reps first if that jump is too large. Arm and shoulder exercises can extend toward 20–25 controlled reps.</p><p>Use the same load and reps on both sides for unilateral exercises. Record actual rest and final-set RIR in Notes & details.</p></div></details><details class="panel reference-card"><summary>Dumbbell plate guide</summary><div><p>Each unloaded dumbbell is 2.4 kg including its collars. Loads are per dumbbell. Match the plates on both ends and, for a pair, all four ends.</p><div class="plate-table"><div><strong>Per dumbbell</strong><strong>Plates on each end (kg)</strong></div>${PLATES.map(([weight, plates]) => `<div><span>${weight} kg</span><span>${plates}</span></div>`).join("")}</div><p class="helper">Inventory: 4 × 1.25 kg, 4 × 2.5 kg, 8 × 5 kg. All combinations above fit the shared plate inventory; handle capacity and sleeve space still apply.</p></div></details></div>`;
 }
 
 function settingsPage() {
@@ -635,8 +649,19 @@ async function handleAction(button) {
     render();
     window.scrollTo(0, 0);
   }
-  if (action === "start")
-    await beginWorkout(newWorkout(button.dataset.template || null));
+  if (action === "start") {
+    const template = button.dataset.template || null;
+    const draft = newWorkout(template);
+    if (template)
+      for (const item of draft.exercises) {
+        const weights = startingWeights(state.workouts, item, template);
+        if (weights)
+          item.sets.forEach((set, index) => {
+            set.weight = weights[index];
+          });
+      }
+    await beginWorkout(draft);
+  }
   if (action === "resume") {
     state.view = "editor";
     render();
@@ -764,11 +789,14 @@ async function handleAction(button) {
       ))
     )
       return;
-    await saveWorkout(
-      state.scope,
-      { ...item, updated_at: new Date().toISOString() },
-      true,
-    );
+    // Device workouts never sync, so they need no deletion marker.
+    if (state.scope === "device") await removeWorkout(state.scope, item.id);
+    else
+      await saveWorkout(
+        state.scope,
+        { ...item, updated_at: new Date().toISOString() },
+        true,
+      );
     await loadWorkouts();
     state.view = "history";
     render();
@@ -1069,6 +1097,7 @@ window.addEventListener("appinstalled", () => {
 async function init() {
   app.innerHTML = '<div class="loading">Opening your journal…</div>';
   try {
+    await purgeDeviceDeletions();
     await loadWorkouts();
     state.draft = await getDraft(state.scope);
     render();

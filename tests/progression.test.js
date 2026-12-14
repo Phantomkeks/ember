@@ -9,7 +9,9 @@ import {
 import {
   analyzeProgression,
   progressionReport,
+  progressionTarget,
   repBounds,
+  startingWeights,
 } from "../src/progression.js";
 
 const target = PLANS.B.exercises.find(
@@ -90,7 +92,41 @@ test("missing RIR makes the recommendation conditional and low RIR holds the loa
   workouts[0].exercises[0].rir = "";
   assert.equal(analyzeProgression(workouts, target, "B").status, "consider");
   workouts[1].exercises[0].rir = 1;
+  assert.equal(analyzeProgression(workouts, target, "B").status, "consider");
+  workouts[0].exercises[0].rir = 1;
+  assert.equal(analyzeProgression(workouts, target, "B").status, "increase");
+  workouts[1].exercises[0].rir = 0;
   assert.equal(analyzeProgression(workouts, target, "B").status, "hold");
+});
+
+test("an edited rep range on a plan exercise becomes its progression target", () => {
+  const workouts = [session("2026-12-01"), session("2026-12-04")].map(
+    (workout) => {
+      workout.exercises[0].range = "6–10";
+      workout.exercises[0].sets.forEach((set) => {
+        set.reps = 10;
+      });
+      return workout;
+    },
+  );
+  const edited = progressionTarget(workouts[1].exercises[0], "B");
+  assert.equal(edited.range, "6–10");
+  assert.equal(edited.sets, target.sets);
+  assert.equal(analyzeProgression(workouts, edited, "B").status, "increase");
+  assert.equal(progressionTarget({ ...target, range: "" }, "B"), target);
+  const [report] = progressionReport(workouts);
+  assert.equal(report.analysis.status, "increase");
+});
+
+test("new plan sessions start from the latest load or the recommended increase", () => {
+  const item = newWorkout("B").exercises.find(
+    (exercise) => exercise.name === target.name,
+  );
+  assert.equal(startingWeights([], item, "B"), null);
+  assert.deepEqual(startingWeights(pair(), item, "B"), [17.4, 17.4, 17.4]);
+  const building = [session("2026-12-01", { weight: 17.4, reps: 9 })];
+  assert.deepEqual(startingWeights(building, item, "B"), [17.4, 17.4, 17.4]);
+  assert.equal(startingWeights(pair(), item, "A"), null);
 });
 
 test("both sides of unilateral exercises must reach the ceiling", () => {
