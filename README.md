@@ -15,6 +15,9 @@ npm run dev
 backup compatibility, connection settings, and timer calculations. Both checks and
 deployments run these tests; new `tests/*.test.js` files are picked up automatically.
 
+`npm run lint` checks the code with oxlint and `npm run fmt` formats it with oxfmt
+(`npm run fmt:check` only reports differences). The check workflow runs both.
+
 For browser checks, install Chromium once and run:
 
 ```sh

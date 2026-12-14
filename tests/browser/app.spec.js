@@ -269,11 +269,9 @@ test("session tracking persists and resets when repeating", async ({
     .filter({ has: page.locator("summary", { hasText: "Warm-Up" }) });
   await warmup.locator(":scope > summary").click();
   await expect(warmup.getByRole("checkbox")).toHaveCount(0);
-  const cardio = page
-    .locator("details")
-    .filter({
-      has: page.locator("summary", { hasText: "Cardio after workout" }),
-    });
+  const cardio = page.locator("details").filter({
+    has: page.locator("summary", { hasText: "Cardio after workout" }),
+  });
   await cardio.locator(":scope > summary").click();
   await page.getByRole("spinbutton", { name: "Rounds", exact: true }).fill("2");
   await page.getByRole("spinbutton", { name: "Effort (1–10)" }).fill("8");
