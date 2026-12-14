@@ -2111,6 +2111,14 @@ dialog p {
     color: #b3d69a;
 }
 
+.progression-advice.caution {
+    border-color: #e8c46a;
+}
+
+.progression-advice.caution h3 {
+    color: #e8c46a;
+}
+
 .recent-progress-label {
     margin: 20px 0 10px;
 }

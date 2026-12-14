@@ -346,3 +346,79 @@ test("a kettlebell load outside the plate guide prompts a switch to a dumbbell",
   const fromPlate = topSessions("B", "Supported single-arm row", 14.9);
   assert.doesNotMatch(fromPlate.steps.join(" "), /Equipment:/);
 });
+
+function benchAt(date, reps, weight, rir = 2) {
+  const workout = session(date, { weight, rir });
+  workout.exercises[0].sets.forEach((set, index) => {
+    set.reps = reps[index];
+  });
+  return workout;
+}
+
+test("sets below the rep range in two sessions at one weight suggest a lighter load", () => {
+  const afterIncrease = [
+    benchAt("2026-12-01", [12, 12, 12], 14.9),
+    benchAt("2026-12-04", [8, 7, 7], 17.4),
+  ];
+  // One low session right after an increase is normal.
+  assert.equal(
+    analyzeProgression(afterIncrease, target, "B").status,
+    "rebuilding",
+  );
+  afterIncrease.push(benchAt("2026-12-08", [7, 7, 6], 17.4));
+  const advice = analyzeProgression(afterIncrease, target, "B");
+  assert.equal(advice.status, "reduce");
+  assert.equal(advice.title, "Reduce to 14.9 kg");
+  assert.equal(advice.targetWeight, 14.9);
+  assert.match(advice.steps.join(" "), /use 14\.9 kg \(−2\.5 kg\)/);
+  const planned = newWorkout("B").exercises.find(
+    (item) => item.name === target.name,
+  );
+  assert.deepEqual(
+    startingWeights(afterIncrease, planned, "B"),
+    [14.9, 14.9, 14.9],
+  );
+});
+
+test("three sessions without more total reps stall; a fourth suggests a lighter load", () => {
+  const dates = ["2026-12-01", "2026-12-04", "2026-12-08", "2026-12-11"];
+  const flat = dates.slice(0, 3).map((date) => benchAt(date, [10, 9, 9], 14.9));
+  const stalled = analyzeProgression(flat, target, "B");
+  assert.equal(stalled.status, "stalled");
+  assert.match(stalled.steps.join(" "), /Recovery:.*rest at least 120 sec/);
+  assert.match(
+    stalled.steps.join(" "),
+    /If your reps still don't go up, use 12\.4 kg/,
+  );
+  // Still building reps: no warning.
+  const rising = [
+    benchAt(dates[0], [10, 9, 9], 14.9),
+    benchAt(dates[1], [10, 10, 9], 14.9),
+    benchAt(dates[2], [10, 10, 10], 14.9),
+  ];
+  assert.equal(analyzeProgression(rising, target, "B").status, "build");
+  flat.push(benchAt(dates[3], [10, 9, 9], 14.9));
+  const reduce = analyzeProgression(flat, target, "B");
+  assert.equal(reduce.status, "reduce");
+  assert.equal(reduce.targetWeight, 12.4);
+});
+
+test("bodyweight exercises stuck below the range suggest an easier variation", () => {
+  const pushup = PLANS.A.exercises.find((item) => item.name === "Full push-up");
+  const workouts = ["2026-12-01", "2026-12-04"].map((date) => {
+    const draft = newWorkout("A");
+    draft.workout_date = date;
+    draft.exercises = [
+      draft.exercises.find((item) => item.name === pushup.name),
+    ];
+    draft.exercises[0].sets.forEach((set) => {
+      set.reps = 5;
+    });
+    return prepareWorkout(draft);
+  });
+  const advice = analyzeProgression(workouts, pushup, "A");
+  assert.equal(advice.status, "reduce");
+  assert.equal(advice.title, "Make it easier");
+  assert.equal(advice.targetWeight, null);
+  assert.match(advice.steps.join(" "), /easier or assisted variation/);
+});

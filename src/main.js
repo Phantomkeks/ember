@@ -396,7 +396,11 @@ function progressionCard(entry) {
         " reps"
       : "No rep target recorded") +
     '</p></div><div class="progression-advice ' +
-    (advice.status === "increase" ? "ready" : "") +
+    (advice.status === "increase"
+      ? "ready"
+      : ["reduce", "stalled"].includes(advice.status)
+        ? "caution"
+        : "") +
     '"><h3>' +
     escape(advice.title) +
     "</h3><p>" +
