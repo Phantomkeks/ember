@@ -190,6 +190,9 @@ test("edits, finds and deletes a saved workout", async ({ page }) => {
   await expect(page.getByText("13 reps", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Delete workout" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
+  // The history view only renders once the deletion is stored; .workout-row alone
+  // also matches the detail page that is still shown before that.
+  await expect(page.getByText("Workout deleted.")).toBeVisible();
   await expect(page.locator(".workout-row")).toHaveCount(0);
 });
 test("exports, restores and validates backups without executing comment HTML", async ({
@@ -249,6 +252,11 @@ test("repository-path installation reloads offline and retains newly logged work
   await context.setOffline(false);
 });
 test("captures the phone and desktop previews", async ({ page }) => {
+  // Rewrites the tracked images in docs/, so it only runs via `npm run previews`.
+  test.skip(
+    !process.env.UPDATE_PREVIEWS,
+    "Run npm run previews to refresh docs/",
+  );
   await openApp(page);
   await mkdir("docs", { recursive: true });
   await page.screenshot({ path: "docs/phone-preview.png", fullPage: true });

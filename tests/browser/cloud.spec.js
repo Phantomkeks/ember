@@ -282,6 +282,9 @@ test("offline deletions survive reload and reach the cloud after a failed sync",
   await context.setOffline(true);
   await page.getByRole("button", { name: "Delete workout" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
+  // The history view only renders once the deletion is stored; .workout-row alone
+  // also matches the detail page that is still shown before that.
+  await expect(page.getByText("Workout deleted.")).toBeVisible();
   await expect(page.locator(".workout-row")).toHaveCount(0);
   expect(backend.rows.size).toBe(1);
 
