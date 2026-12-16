@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   PLANS,
   PLATES,
+  exerciseGuidance,
   localDate,
   validDate,
   newWorkout,
@@ -423,4 +424,18 @@ test("backups with missing optional fields restore and null sets are rejected cl
   const broken = loggedWorkout();
   broken.exercises[0].sets = [null];
   assert.throws(() => validateBackup(backup([broken])), /invalid exercise/);
+});
+
+test("saved exercise names drop accidental spaces and line breaks", () => {
+  const draft = newWorkout("A");
+  const item = draft.exercises[0];
+  item.name = "  Goblet \n  squat ";
+  item.sets[0].reps = "10";
+  const saved = prepareWorkout(draft);
+  assert.equal(saved.exercises[0].name, "Goblet squat");
+  // Older saves with extra spaces still find their plan notes.
+  assert.equal(
+    exerciseGuidance({ name: "goblet   squat" }, "A"),
+    exerciseGuidance({ name: "Goblet squat" }, "A"),
+  );
 });

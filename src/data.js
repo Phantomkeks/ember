@@ -445,7 +445,7 @@ export function prepareWorkout(draft) {
     });
     exercises.push({
       ...item,
-      name: item.name.trim(),
+      name: item.name.trim().replace(/\s+/g, " "),
       plannedSets,
       rir: item.rir === "" ? "" : Number(item.rir),
       rest: item.rest === "" ? "" : Number(item.rest),

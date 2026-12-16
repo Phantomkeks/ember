@@ -94,10 +94,12 @@ const technique = {
 export const MOVEMENT_SAFETY =
   "Use a controllable load and a comfortable range. Stop for sharp or joint pain.";
 
+// Matches progression: case and extra spaces or line breaks don't make a new exercise.
 export const exerciseNameKey = (name) =>
   String(name ?? "")
     .trim()
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/\s+/g, " ");
 
 const techniques = new Map(
   Object.entries(technique).map(([name, text]) => [
