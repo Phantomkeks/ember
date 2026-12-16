@@ -306,3 +306,28 @@ test("session tracking persists and resets when repeating", async ({
     page.getByRole("spinbutton", { name: "Rounds", exact: true }),
   ).toHaveValue("");
 });
+
+test("long exercise names wrap and stay single-line values", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.getByRole("button", { name: /Start Workout A/ }).click();
+  const short = page.getByRole("textbox", { name: "Exercise 1 name" });
+  const long = page.getByRole("textbox", {
+    name: "Exercise 3 name",
+    exact: true,
+  });
+  await expect(long).toHaveValue("Half-kneeling single-arm overhead press");
+  const height = async (locator) => (await locator.boundingBox()).height;
+  expect(await height(long)).toBeGreaterThan((await height(short)) * 1.4);
+  // The full name is visible: nothing is cut off inside the field.
+  expect(
+    await long.evaluate(
+      (element) => element.scrollHeight <= element.clientHeight,
+    ),
+  ).toBe(true);
+  await long.click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(long).toHaveValue("Half-kneeling single-arm overhead press");
+});

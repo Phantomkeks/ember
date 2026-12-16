@@ -843,7 +843,12 @@ input[type='checkbox'] {
     min-width: 0;
 }
 
-.exercise-name-label input {
+.exercise-name-label .exercise-name-input {
+    display: block;
+    min-height: 0;
+    resize: none;
+    overflow: hidden;
+    line-height: 1.3;
     margin: 0;
     font-size: 17px;
     font-weight: 550;
@@ -854,7 +859,7 @@ input[type='checkbox'] {
     letter-spacing: -.3px;
 }
 
-.exercise-name-label input:focus {
+.exercise-name-label .exercise-name-input:focus {
     border-color: var(--orange);
     box-shadow: none;
 }
@@ -1775,7 +1780,7 @@ dialog p {
         padding: 0 15px 15px;
     }
 
-    .exercise-name-label input {
+    .exercise-name-label .exercise-name-input {
         font-size: 16px;
     }
 
