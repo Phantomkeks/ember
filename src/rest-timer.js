@@ -246,9 +246,9 @@ export class RestTimer {
   // iOS only plays sound started from a tap, so each tap unlocks it for the chime later.
   unlockAudio() {
     try {
-      // A notification-style sound: other apps' music is lowered, not stopped.
-      if ("audioSession" in navigator)
-        navigator.audioSession.type = "transient";
+      // "playback" is the only type iOS plays in silent mode; "transient" or
+      // "ambient" would be muted by the silent switch.
+      if ("audioSession" in navigator) navigator.audioSession.type = "playback";
     } catch {
       /* Older browsers use their default audio behaviour. */
     }
@@ -292,7 +292,10 @@ export class RestTimer {
     } catch {
       /* Vibration is optional (not available on iPhone). */
     }
-    if (this.sound && this.soundReady) {
+    // Web Audio is the proven path on iPhone, also in silent mode. The audio file
+    // only covers the case where iOS has suspended the audio context meanwhile.
+    if (this.audio?.state === "running") this.tone();
+    else if (this.sound && this.soundReady) {
       this.sound.muted = false;
       this.sound.currentTime = 0;
       Promise.resolve(this.sound.play()).catch(() => this.tone());
