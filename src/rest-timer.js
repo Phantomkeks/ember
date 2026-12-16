@@ -2,6 +2,50 @@ export function formatRest(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 
+// Two short beeps and a longer, higher one: about 3 seconds in total.
+const BEEPS = [
+  [0, 0.45, 660],
+  [0.65, 0.45, 660],
+  [1.3, 1.6, 880],
+];
+
+// A WAV file built in the browser, so the chime needs no download and works offline.
+export function chimeWav(rate = 22050) {
+  const samples = Math.ceil(rate * 3);
+  const view = new DataView(new ArrayBuffer(44 + samples * 2));
+  const text = (offset, value) =>
+    [...value].forEach((char, index) =>
+      view.setUint8(offset + index, char.charCodeAt(0)),
+    );
+  text(0, "RIFF");
+  view.setUint32(4, 36 + samples * 2, true);
+  text(8, "WAVE");
+  text(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  text(36, "data");
+  view.setUint32(40, samples * 2, true);
+  for (let index = 0; index < samples; index++) {
+    const time = index / rate;
+    let value = 0;
+    for (const [start, length, frequency] of BEEPS) {
+      const local = time - start;
+      if (local >= 0 && local < length)
+        value +=
+          Math.sin(2 * Math.PI * frequency * local) *
+          Math.min(1, local / 0.01) *
+          Math.exp((-3 * local) / length);
+    }
+    view.setInt16(44 + index * 2, value * 0.6 * 32767, true);
+  }
+  return view.buffer;
+}
+
 export const restTimerMarkup =
   '<section class="panel rest-timer" aria-label="Rest timer"><div class="rest-timer-heading"><div><span class="micro-label">REST TIMER</span><p id="rest-exercise">Between sets</p></div><output id="rest-countdown" role="timer" aria-label="Rest time remaining">1:30</output></div><div class="rest-timer-controls"><label>Seconds<input id="rest-duration" type="number" min="1" max="3600" step="1" value="90" inputmode="numeric"></label><button type="button" class="button secondary" data-action="rest-toggle">Start</button><button type="button" class="text-button" data-action="rest-reset">Reset</button><span id="rest-status" role="status" aria-live="polite">Ready</span></div></section>';
 
@@ -55,6 +99,13 @@ export class RestTimer {
       }
     }
     this.mounted = true;
+    // Any tap in the editor unlocks sound, also for a timer restored after a reload.
+    if (!this.listening) {
+      this.listening = true;
+      document.addEventListener("pointerdown", () => {
+        if (this.mounted) this.unlockAudio();
+      });
+    }
     document.querySelector("#rest-duration").value = this.timer.duration;
     this.tick();
     this.interval = setInterval(() => this.tick(), 250);
@@ -192,11 +243,41 @@ export class RestTimer {
     output.classList.toggle("rest-complete", this.timer.finished);
   }
 
+  // iOS only plays sound started from a tap, so each tap unlocks it for the chime later.
   unlockAudio() {
     try {
-      if ("audioSession" in navigator) {
-        navigator.audioSession.type = "playback";
+      // A notification-style sound: other apps' music is lowered, not stopped.
+      if ("audioSession" in navigator)
+        navigator.audioSession.type = "transient";
+    } catch {
+      /* Older browsers use their default audio behaviour. */
+    }
+    try {
+      if (!this.sound) {
+        this.sound = new Audio(
+          URL.createObjectURL(new Blob([chimeWav()], { type: "audio/wav" })),
+        );
+        this.sound.preload = "auto";
       }
+      if (!this.soundReady && !this.soundUnlocking) {
+        this.soundUnlocking = true;
+        this.sound.muted = true;
+        Promise.resolve(this.sound.play())
+          .then(() => {
+            this.sound.pause();
+            this.sound.currentTime = 0;
+            this.soundReady = true;
+          })
+          .catch(() => {})
+          .finally(() => {
+            this.sound.muted = false;
+            this.soundUnlocking = false;
+          });
+      }
+    } catch {
+      /* The tone below is used instead. */
+    }
+    try {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       this.audio ||= new AudioContext();
       void this.audio.resume().catch(() => {});
@@ -206,15 +287,40 @@ export class RestTimer {
   }
 
   chime() {
-    if (!this.audio || this.audio.state !== "running") return;
-    const tone = this.audio.createOscillator();
-    const gain = this.audio.createGain();
-    tone.frequency.value = 660;
-    gain.gain.setValueAtTime(0.15, this.audio.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, this.audio.currentTime + 0.8);
-    tone.connect(gain).connect(this.audio.destination);
-    tone.start();
-    tone.stop(this.audio.currentTime + 0.8);
+    try {
+      navigator.vibrate?.([400, 200, 400, 200, 900]);
+    } catch {
+      /* Vibration is optional (not available on iPhone). */
+    }
+    if (this.sound && this.soundReady) {
+      this.sound.muted = false;
+      this.sound.currentTime = 0;
+      Promise.resolve(this.sound.play()).catch(() => this.tone());
+    } else this.tone();
+  }
+
+  // Fallback: the same beeps through Web Audio.
+  tone() {
+    if (!this.audio) return;
+    const play = () => {
+      const now = this.audio.currentTime;
+      for (const [start, length, frequency] of BEEPS) {
+        const tone = this.audio.createOscillator();
+        const gain = this.audio.createGain();
+        tone.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.2, now + start);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + start + length);
+        tone.connect(gain).connect(this.audio.destination);
+        tone.start(now + start);
+        tone.stop(now + start + length);
+      }
+    };
+    if (this.audio.state === "running") play();
+    else
+      void this.audio
+        .resume()
+        .then(play)
+        .catch(() => {});
   }
 
   async requestWakeLock() {
