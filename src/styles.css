@@ -2177,3 +2177,39 @@ dialog p {
 .progression-steps li + li {
     margin-top: 8px;
 }
+
+/* Supersets: a label and an orange line joining the two exercises of a pair. */
+.superset-label {
+    display: block;
+    color: var(--orange);
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 1.2px;
+    margin-bottom: 6px;
+}
+
+.exercise-card.superset {
+    border-left: 3px solid var(--orange);
+}
+
+.exercise-card.superset-first {
+    margin-bottom: -11px;
+    border-bottom-left-radius: 4px;
+}
+
+.exercise-card.superset-second {
+    border-top-left-radius: 4px;
+}
+
+.plan-exercise.superset {
+    border-left: 3px solid var(--orange);
+    padding-left: 10px;
+}
+
+.plan-exercise.superset-second {
+    border-top-style: dashed;
+}
+
+.plan-exercise.superset-first {
+    margin-top: 12px;
+}

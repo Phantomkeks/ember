@@ -75,6 +75,31 @@ const smallSteps = (item) => ({
   smallSteps: true,
 });
 
+// Supersets alternate two exercises for different muscles and rest only after
+// the pair: the same hard sets as before, in much less time.
+const superset = (first, second, rest) => {
+  const extra =
+    first.sets === second.sets
+      ? ""
+      : " Do the extra set of the exercise with more sets on its own.";
+  return [
+    {
+      ...first,
+      rest: 15,
+      pairRest: rest,
+      superset: second.name,
+      note: `Superset: after each set, go straight to ${second.name}, then rest.${extra} ${first.note}`,
+    },
+    {
+      ...second,
+      rest,
+      pairRest: rest,
+      superset: first.name,
+      note: `Superset: after each set, rest ${rest} sec, then return to ${first.name}.${extra} ${second.note}`,
+    },
+  ];
+};
+
 export const PLANS = {
   A: {
     name: "Workout A",
@@ -92,78 +117,100 @@ export const PLANS = {
         ),
         "Switch to Bulgarian split squats with your rear foot on the bench, holding a dumbbell in each hand. If the handle has room, you can instead load one dumbbell beyond 29.9 kg for goblet squats.",
       ),
-      exercise(
-        "Dumbbell bent-over row",
-        3,
-        "8–12",
-        14.9,
-        120,
-        "Weight per dumbbell. Log a supported single-arm variation separately.",
-      ),
-      exercise(
-        "Half-kneeling single-arm overhead press",
-        3,
-        "8–12 / arm",
-        9.9,
-        120,
-        "One dumbbell. Start with the weaker arm and match the other. Rest after both arms. The 16 kg kettlebell works once you reach that load; log it under its own name.",
-        true,
-      ),
-      nextStep(
+      ...superset(
+        nextStep(
+          exercise(
+            "Full push-up",
+            3,
+            "8–15",
+            0,
+            120,
+            "Bodyweight. Keep full and assisted reps separate; note any variation.",
+          ),
+          "Put your feet on the bench (feet-elevated push-up). When that reaches 15 reps, add a resistance band across your upper back (band-resisted push-up).",
+        ),
         exercise(
-          "Full push-up",
+          "Dumbbell bent-over row",
           3,
-          "8–15",
-          0,
+          "8–12",
+          14.9,
           120,
-          "Bodyweight. Keep full and assisted reps separate; note any variation.",
+          "Weight per dumbbell. Log a supported single-arm variation separately.",
         ),
-        "Put your feet on the bench (feet-elevated push-up). When that reaches 15 reps, add a resistance band across your upper back (band-resisted push-up).",
-      ),
-      exercise(
-        "Sliding leg curl",
-        3,
-        "6–12",
-        0,
         90,
-        "Bodyweight. Use sliders, towels on a smooth floor or socks. Log a single-leg version separately.",
       ),
-      smallSteps(
-        exercise("Lateral raise", 2, "10–20", 7.4, 90, "Weight per dumbbell."),
-      ),
-      smallSteps(
+      ...superset(
         exercise(
-          "Rear-delt fly",
-          2,
-          "12–20",
-          7.4,
-          90,
-          "Weight per dumbbell. Choose this load independently of lateral raises.",
-        ),
-      ),
-      smallSteps(
-        exercise(
-          "Dumbbell curl",
-          2,
-          "8–15",
-          7.4,
-          90,
-          "Weight per dumbbell. Choose this load independently of Zottman curls; it is usually heavier.",
-        ),
-      ),
-      smallSteps(
-        exercise(
-          "Single-arm overhead triceps extension",
-          2,
-          "8–15 / arm",
-          7.4,
-          90,
-          "Start with the left arm and match the right. Rest after both arms.",
+          "Half-kneeling single-arm overhead press",
+          3,
+          "8–12 / arm",
+          9.9,
+          120,
+          "One dumbbell. Start with the weaker arm and match the other. Rest after both arms. The 16 kg kettlebell works once you reach that load; log it under its own name.",
           true,
         ),
+        calfRaise,
+        90,
       ),
-      calfRaise,
-      exercise("Dead bug", 2, "6–10 / side", 0, 75, "Bodyweight.", true),
+      ...superset(
+        exercise(
+          "Sliding leg curl",
+          3,
+          "6–12",
+          0,
+          90,
+          "Bodyweight. Use sliders, towels on a smooth floor or socks. Log a single-leg version separately.",
+        ),
+        exercise("Dead bug", 2, "6–10 / side", 0, 75, "Bodyweight.", true),
+        75,
+      ),
+      ...superset(
+        smallSteps(
+          exercise(
+            "Lateral raise",
+            2,
+            "10–20",
+            7.4,
+            90,
+            "Weight per dumbbell.",
+          ),
+        ),
+        smallSteps(
+          exercise(
+            "Dumbbell curl",
+            2,
+            "8–15",
+            7.4,
+            90,
+            "Weight per dumbbell. Choose this load independently of Zottman curls; it is usually heavier.",
+          ),
+        ),
+        75,
+      ),
+      ...superset(
+        smallSteps(
+          exercise(
+            "Rear-delt fly",
+            2,
+            "12–20",
+            7.4,
+            90,
+            "Weight per dumbbell. Choose this load independently of lateral raises.",
+          ),
+        ),
+        smallSteps(
+          exercise(
+            "Single-arm overhead triceps extension",
+            2,
+            "8–15 / arm",
+            7.4,
+            90,
+            "Start with the left arm and match the right. Rest after both arms.",
+            true,
+          ),
+        ),
+        75,
+      ),
     ],
     cardio: [
       "Side-step punches",
@@ -192,22 +239,25 @@ export const PLANS = {
         ),
         "Switch to a B-stance RDL (rear foot lightly on its toes), then a single-leg RDL. If your grip gives out before your hamstrings, use lifting straps.",
       ),
-      exercise(
-        "Dumbbell bench press",
-        3,
-        "8–12",
-        14.9,
-        120,
-        "Weight per dumbbell. Choose this load independently of the RDL. A floor press is a separate variation.",
-      ),
-      exercise(
-        "Supported single-arm row",
-        3,
-        "10–15 / side",
-        16,
-        120,
-        "16 kg kettlebell or a dumbbell. The kettlebell has no heavier step, so continue with a 17.4 kg dumbbell when it is time to increase. Match both sides. Rest after both sides.",
-        true,
+      ...superset(
+        exercise(
+          "Dumbbell bench press",
+          3,
+          "8–12",
+          14.9,
+          120,
+          "Weight per dumbbell. Choose this load independently of the RDL. A floor press is a separate variation.",
+        ),
+        exercise(
+          "Supported single-arm row",
+          3,
+          "10–15 / side",
+          16,
+          120,
+          "16 kg kettlebell or a dumbbell. The kettlebell has no heavier step, so continue with a 17.4 kg dumbbell when it is time to increase. Match both sides. Rest after both sides.",
+          true,
+        ),
+        90,
       ),
       exercise(
         "Dumbbell reverse lunge",
@@ -218,47 +268,56 @@ export const PLANS = {
         "Weight per dumbbell. Rest after both legs.",
         true,
       ),
-      exercise(
-        "Dumbbell pullover",
-        2,
-        "10–15",
-        9.9,
-        90,
-        "One weight, not a pair. Pull with your lats rather than bending your elbows.",
-      ),
-      smallSteps(
+      ...superset(
         exercise(
-          "Lateral raise",
+          "Dumbbell pullover",
           2,
-          "10–20",
-          7.4,
+          "10–15",
+          9.9,
           90,
-          "Weight per dumbbell. Use lower kg if needed for control after pressing and rowing.",
+          "One weight, not a pair. Pull with your lats rather than bending your elbows.",
         ),
+        exercise("Reverse crunch", 2, "10–20", 0, 60, "Bodyweight."),
+        75,
       ),
-      smallSteps(
-        exercise(
-          "Zottman Curls",
-          3,
-          "8–15",
-          7.4,
-          90,
-          "Weight per dumbbell. The palms-down lowering limits the load; Workout A uses a standard curl for heavier work.",
+      ...superset(
+        smallSteps(
+          exercise(
+            "Lateral raise",
+            2,
+            "10–20",
+            7.4,
+            90,
+            "Weight per dumbbell. Use lower kg if needed for control after pressing and rowing.",
+          ),
         ),
+        calfRaise,
+        75,
       ),
-      smallSteps(
-        exercise(
-          "Single-arm overhead triceps extension",
-          3,
-          "8–15 / arm",
-          7.4,
-          90,
-          "Start with the left arm and match the right. Rest after both arms.",
-          true,
+      ...superset(
+        smallSteps(
+          exercise(
+            "Zottman Curls",
+            3,
+            "8–15",
+            7.4,
+            90,
+            "Weight per dumbbell. The palms-down lowering limits the load; Workout A uses a standard curl for heavier work.",
+          ),
         ),
+        smallSteps(
+          exercise(
+            "Single-arm overhead triceps extension",
+            3,
+            "8–15 / arm",
+            7.4,
+            90,
+            "Start with the left arm and match the right. Rest after both arms.",
+            true,
+          ),
+        ),
+        75,
       ),
-      calfRaise,
-      exercise("Reverse crunch", 2, "10–20", 0, 60, "Bodyweight."),
     ],
     cardio: [
       "Jumping jack + side punches",
@@ -272,6 +331,49 @@ export const PLANS = {
     ],
   },
 };
+
+// Superset position of exercises[index], using the plan's pairs. Works for plan
+// lists and drafts; a pair only counts while both exercises are still adjacent.
+export function supersetInfo(exercises, index, template) {
+  const plan = PLANS[template]?.exercises || [];
+  const source = (item) =>
+    plan.find(
+      (exercise) =>
+        exerciseNameKey(exercise.name) === exerciseNameKey(item?.name),
+    );
+  const pairAt = (at) => {
+    const first = source(exercises[at]);
+    return Boolean(
+      first?.superset &&
+      first.rest < first.pairRest &&
+      exerciseNameKey(exercises[at + 1]?.name) ===
+        exerciseNameKey(first.superset),
+    );
+  };
+  const start = pairAt(index) ? index : pairAt(index - 1) ? index - 1 : -1;
+  if (start < 0) return null;
+  let group = 0;
+  for (let at = 0; at <= start; at++) if (pairAt(at)) group++;
+  return {
+    group,
+    position: index - start + 1,
+    partner: exercises[start + (index === start ? 1 : 0)].name,
+    rest: source(exercises[start]).pairRest,
+  };
+}
+
+export function supersetLabel(info) {
+  return (
+    "SUPERSET " +
+    info.group +
+    " · " +
+    info.position +
+    "/2 · " +
+    (info.position === 1
+      ? "then " + info.partner
+      : "then rest " + info.rest + " s")
+  );
+}
 
 export function exerciseGuidance(item, template = null) {
   const key = exerciseNameKey(item.name);

@@ -134,8 +134,11 @@ export function analyzeProgression(workouts, target, template, options = {}) {
         if (status === "stalled") {
           steps.push(
             "Recovery: check sleep and stress, rest at least " +
-              (target.rest || 90) +
-              " sec between sets and finish the last set with 1–2 reps left.",
+              (target.pairRest || target.rest || 90) +
+              (target.superset
+                ? " sec after each superset pair"
+                : " sec between sets") +
+              " and finish the last set with 1–2 reps left.",
           );
           steps.push(
             label +

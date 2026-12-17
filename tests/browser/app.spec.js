@@ -313,8 +313,12 @@ test("long exercise names wrap and stay single-line values", async ({
   await openApp(page);
   await page.getByRole("button", { name: /Start Workout A/ }).click();
   const short = page.getByRole("textbox", { name: "Exercise 1 name" });
+  const index =
+    PLANS.A.exercises.findIndex(
+      (item) => item.name === "Half-kneeling single-arm overhead press",
+    ) + 1;
   const long = page.getByRole("textbox", {
-    name: "Exercise 3 name",
+    name: `Exercise ${index} name`,
     exact: true,
   });
   await expect(long).toHaveValue("Half-kneeling single-arm overhead press");

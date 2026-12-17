@@ -385,7 +385,10 @@ test("three sessions without more total reps stall; a fourth suggests a lighter 
   const flat = dates.slice(0, 3).map((date) => benchAt(date, [10, 9, 9], 14.9));
   const stalled = analyzeProgression(flat, target, "B");
   assert.equal(stalled.status, "stalled");
-  assert.match(stalled.steps.join(" "), /Recovery:.*rest at least 120 sec/);
+  assert.match(
+    stalled.steps.join(" "),
+    /Recovery:.*rest at least 90 sec after each superset pair/,
+  );
   assert.match(
     stalled.steps.join(" "),
     /If your reps still don't go up, use 12\.4 kg/,
