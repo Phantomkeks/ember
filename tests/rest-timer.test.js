@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RestTimer, chimeWav, formatRest } from "../src/rest-timer.js";
+import { RestTimer, formatRest } from "../src/rest-timer.js";
 
 test("rest countdown rounds up partial seconds and catches up after suspension", (t) => {
   const timer = new RestTimer();
@@ -64,20 +64,4 @@ test("a running rest finishes and notifies while the editor is not shown", (t) =
   timer.tick();
   assert.deepEqual(finished, ["Lateral raise"]);
   clearInterval(timer.interval);
-});
-
-test("the end-of-rest chime is a 3 second mono WAV", () => {
-  const view = new DataView(chimeWav());
-  const text = (offset) =>
-    String.fromCharCode(...new Uint8Array(view.buffer, offset, 4));
-  assert.equal(text(0), "RIFF");
-  assert.equal(text(8), "WAVE");
-  assert.equal(view.getUint16(22, true), 1);
-  const rate = view.getUint32(24, true);
-  assert.equal(view.getUint32(40, true) / 2 / rate, 3);
-  // Audible, but never clipping.
-  let peak = 0;
-  for (let offset = 44; offset < view.byteLength; offset += 2)
-    peak = Math.max(peak, Math.abs(view.getInt16(offset, true)));
-  assert.ok(peak > 10000 && peak < 32767);
 });

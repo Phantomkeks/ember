@@ -9,43 +9,6 @@ const BEEPS = [
   [1.3, 1.6, 880],
 ];
 
-// A WAV file built in the browser, so the chime needs no download and works offline.
-export function chimeWav(rate = 22050) {
-  const samples = Math.ceil(rate * 3);
-  const view = new DataView(new ArrayBuffer(44 + samples * 2));
-  const text = (offset, value) =>
-    [...value].forEach((char, index) =>
-      view.setUint8(offset + index, char.charCodeAt(0)),
-    );
-  text(0, "RIFF");
-  view.setUint32(4, 36 + samples * 2, true);
-  text(8, "WAVE");
-  text(12, "fmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, rate, true);
-  view.setUint32(28, rate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  text(36, "data");
-  view.setUint32(40, samples * 2, true);
-  for (let index = 0; index < samples; index++) {
-    const time = index / rate;
-    let value = 0;
-    for (const [start, length, frequency] of BEEPS) {
-      const local = time - start;
-      if (local >= 0 && local < length)
-        value +=
-          Math.sin(2 * Math.PI * frequency * local) *
-          Math.min(1, local / 0.01) *
-          Math.exp((-3 * local) / length);
-    }
-    view.setInt16(44 + index * 2, value * 0.6 * 32767, true);
-  }
-  return view.buffer;
-}
-
 export const restTimerMarkup =
   '<section class="panel rest-timer" aria-label="Rest timer"><div class="rest-timer-heading"><div><span class="micro-label">REST TIMER</span><p id="rest-exercise">Between sets</p></div><output id="rest-countdown" role="timer" aria-label="Rest time remaining">1:30</output></div><div class="rest-timer-controls"><label>Seconds<input id="rest-duration" type="number" min="1" max="3600" step="1" value="90" inputmode="numeric"></label><button type="button" class="button secondary" data-action="rest-toggle">Start</button><button type="button" class="text-button" data-action="rest-reset">Reset</button><span id="rest-status" role="status" aria-live="polite">Ready</span></div></section>';
 
@@ -250,14 +213,13 @@ export class RestTimer {
   // iOS only plays sound started from a tap, so each tap unlocks it for the chime later.
   unlockAudio() {
     // After the screen was locked, iOS leaves audio "interrupted" (or silently
-    // broken) and resume() does not bring it back, so this tap rebuilds both.
+    // broken) and resume() does not bring it back, so this tap rebuilds it.
     if (
       this.audioStale ||
       ["interrupted", "closed"].includes(this.audio?.state)
     ) {
       if (this.audio) void this.audio.close().catch(() => {});
       this.audio = null;
-      this.soundReady = false;
     }
     this.audioStale = false;
     try {
@@ -266,31 +228,6 @@ export class RestTimer {
       if ("audioSession" in navigator) navigator.audioSession.type = "playback";
     } catch {
       /* Older browsers use their default audio behaviour. */
-    }
-    try {
-      if (!this.sound) {
-        this.sound = new Audio(
-          URL.createObjectURL(new Blob([chimeWav()], { type: "audio/wav" })),
-        );
-        this.sound.preload = "auto";
-      }
-      if (!this.soundReady && !this.soundUnlocking) {
-        this.soundUnlocking = true;
-        this.sound.muted = true;
-        Promise.resolve(this.sound.play())
-          .then(() => {
-            this.sound.pause();
-            this.sound.currentTime = 0;
-            this.soundReady = true;
-          })
-          .catch(() => {})
-          .finally(() => {
-            this.sound.muted = false;
-            this.soundUnlocking = false;
-          });
-      }
-    } catch {
-      /* The tone below is used instead. */
     }
     try {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -307,19 +244,10 @@ export class RestTimer {
     } catch {
       /* Vibration is optional (not available on iPhone). */
     }
-    // Web Audio is the proven path on iPhone, also in silent mode. The audio file
-    // only covers the case where iOS has suspended the audio context meanwhile.
-    // If the screen was off since the last tap, the context may look "running" but
-    // be silent, so the audio file goes first then.
-    if (this.audio?.state === "running" && !this.audioStale) this.tone();
-    else if (this.sound && this.soundReady) {
-      this.sound.muted = false;
-      this.sound.currentTime = 0;
-      Promise.resolve(this.sound.play()).catch(() => this.tone());
-    } else this.tone();
+    this.tone();
   }
 
-  // Fallback: the same beeps through Web Audio.
+  // Two short beeps and a long one through Web Audio, which iOS plays in silent mode.
   tone() {
     if (!this.audio) return;
     const play = () => {
