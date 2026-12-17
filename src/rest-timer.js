@@ -105,6 +105,10 @@ export class RestTimer {
       document.addEventListener("pointerdown", () => {
         if (this.mounted) this.unlockAudio();
       });
+      // Locking the phone breaks iOS audio; the next tap rebuilds it.
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") this.audioStale = true;
+      });
     }
     document.querySelector("#rest-duration").value = this.timer.duration;
     this.tick();
@@ -245,6 +249,17 @@ export class RestTimer {
 
   // iOS only plays sound started from a tap, so each tap unlocks it for the chime later.
   unlockAudio() {
+    // After the screen was locked, iOS leaves audio "interrupted" (or silently
+    // broken) and resume() does not bring it back, so this tap rebuilds both.
+    if (
+      this.audioStale ||
+      ["interrupted", "closed"].includes(this.audio?.state)
+    ) {
+      if (this.audio) void this.audio.close().catch(() => {});
+      this.audio = null;
+      this.soundReady = false;
+    }
+    this.audioStale = false;
     try {
       // "playback" is the only type iOS plays in silent mode; "transient" or
       // "ambient" would be muted by the silent switch.
@@ -294,7 +309,9 @@ export class RestTimer {
     }
     // Web Audio is the proven path on iPhone, also in silent mode. The audio file
     // only covers the case where iOS has suspended the audio context meanwhile.
-    if (this.audio?.state === "running") this.tone();
+    // If the screen was off since the last tap, the context may look "running" but
+    // be silent, so the audio file goes first then.
+    if (this.audio?.state === "running" && !this.audioStale) this.tone();
     else if (this.sound && this.soundReady) {
       this.sound.muted = false;
       this.sound.currentTime = 0;
