@@ -16,6 +16,7 @@ import {
   localDate,
   newWorkout,
   newExercise,
+  newHolidayWorkout,
   prepareWorkout,
   setCount,
   sortedWorkouts,
@@ -270,7 +271,7 @@ function homePage() {
     <div class="home-grid"><section class="routine-section"><div class="section-heading"><h2>Your next session</h2><span class="micro-label">A / B ROTATION</span></div>
     ${state.draft ? `<button class="resume-banner" data-action="resume"><span>${icon("clock")} Continue ${escape(state.draft.name || "your workout")}<small>Your draft is saved on this device</small></span>${icon("arrow")}</button>` : ""}
     <div class="template-grid">${["A", "B"].map((key) => `<button class="template-card ${key === next ? "recommended" : ""}" data-action="start" data-template="${key}"><span class="template-top"><span class="micro-label">${key === next ? "UP NEXT" : "ALTERNATE"}</span>${icon("arrow")}</span><span class="template-letter">${key}</span><span class="template-title">${PLANS[key].subtitle}</span><span class="template-meta">${PLANS[key].exercises.length} exercises · ${PLANS[key].exercises.reduce((total, item) => total + item.sets, 0)} sets</span><span class="template-cta">Start Workout ${key} ${icon("plus")}</span></button>`).join("")}</div>
-    <button class="button secondary full-width custom-button" data-action="start">${icon("plus")} Create a custom workout</button><p class="helper">Start with the planned sets and adjust them to your recovery and performance.</p></section>
+    <button class="button secondary full-width custom-button" data-action="start">${icon("plus")} Create a custom workout</button><p class="helper">Start with the planned sets and adjust them to your recovery and performance.</p><button class="text-button holiday-button" data-action="start-holiday">Holiday workout · 16 kg kettlebell ${icon("arrow")}</button></section>
     <section class="journal-section"><div class="stats-grid"><div class="stat"><span class="micro-label">THIS WEEK</span><strong>${thisWeek.length}<span>/ 3</span></strong><span>workouts</span></div><div class="stat"><span class="micro-label">TOTAL LOGGED</span><strong>${state.workouts.length}</strong><span>workouts</span></div><div class="stat"><span class="micro-label">THIS WEEK</span><strong>${thisWeek.reduce((total, item) => total + setCount(item), 0)}</strong><span>working sets</span></div></div><div class="section-heading"><h2>Recent workouts</h2><button class="text-button" data-action="navigate" data-view="history">View all ${icon("arrow")}</button></div>${sorted.length ? `<div class="workout-list">${sorted.slice(0, 4).map(workoutRow).join("")}</div>` : `<div class="empty-state"><span class="empty-icon">${icon("barbell")}</span><h3>Your story starts here.</h3><p>Start a workout and log your first set.<br>We’ll keep the history for you.</p></div>`}<div class="training-note"><span class="tiny-orange-line"></span><p>Consistency over intensity.<br><span>Three days a week. Rest between sessions.</span></p></div></section></div>`;
 }
 
@@ -662,6 +663,18 @@ async function handleAction(button) {
     state.view = button.dataset.view;
     render();
     window.scrollTo(0, 0);
+  }
+  if (action === "start-holiday") {
+    const draft = newHolidayWorkout();
+    // Repeat last holiday loads, or the next load once an increase is due.
+    for (const item of draft.exercises) {
+      const weights = startingWeights(state.workouts, item, null);
+      if (weights)
+        item.sets.forEach((set, index) => {
+          set.weight = weights[index];
+        });
+    }
+    await beginWorkout(draft);
   }
   if (action === "start") {
     const template = button.dataset.template || null;

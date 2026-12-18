@@ -2177,3 +2177,10 @@ dialog p {
 .progression-steps li + li {
     margin-top: 8px;
 }
+
+/* Small, secondary entry point: Plan A and B stay the main path. */
+.holiday-button {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted);
+}

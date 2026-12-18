@@ -331,3 +331,28 @@ test("long exercise names wrap and stay single-line values", async ({
   await page.keyboard.press("Enter");
   await expect(long).toHaveValue("Half-kneeling single-arm overhead press");
 });
+
+test("the holiday workout starts from a small link and saves as a custom workout", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.getByRole("button", { name: /Holiday workout/ }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Workout name", exact: true }),
+  ).toHaveValue("Holiday workout");
+  await expect(
+    page.getByRole("textbox", { name: "Exercise 1 name" }),
+  ).toHaveValue("Kettlebell goblet squat");
+  await expect(page.locator(".exercise-card")).toHaveCount(9);
+  await page
+    .locator('[data-exercise="0"][data-set="0"][data-field="reps"]')
+    .fill("15");
+  await page.getByRole("button", { name: "Save workout", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Repeat workout" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Progression", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "Kettlebell goblet squat progression" }),
+  ).toContainText("CUSTOM WORKOUT");
+});
