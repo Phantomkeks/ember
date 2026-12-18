@@ -354,5 +354,5 @@ test("the holiday workout starts from a small link and saves as a custom workout
   await page.getByRole("button", { name: "Progression", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Kettlebell goblet squat progression" }),
-  ).toContainText("CUSTOM WORKOUT");
+  ).toContainText("CUSTOM · 3 × 12–20");
 });

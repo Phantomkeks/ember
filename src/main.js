@@ -200,6 +200,8 @@ function refreshStatus() {
 }
 
 function navigation() {
+  // While logging, the save bar is the only bottom bar; Back leaves the editor.
+  if (state.view === "editor") return "";
   return `<nav class="bottom-nav" aria-label="Main navigation">${[
     ["home", "home", "Today"],
     ["history", "history", "History"],
@@ -271,7 +273,7 @@ function homePage() {
     <div class="home-grid"><section class="routine-section"><div class="section-heading"><h2>Your next session</h2><span class="micro-label">A / B ROTATION</span></div>
     ${state.draft ? `<button class="resume-banner" data-action="resume"><span>${icon("clock")} Continue ${escape(state.draft.name || "your workout")}<small>Your draft is saved on this device</small></span>${icon("arrow")}</button>` : ""}
     <div class="template-grid">${["A", "B"].map((key) => `<button class="template-card ${key === next ? "recommended" : ""}" data-action="start" data-template="${key}"><span class="template-top"><span class="micro-label">${key === next ? "UP NEXT" : "ALTERNATE"}</span>${icon("arrow")}</span><span class="template-letter">${key}</span><span class="template-title">${PLANS[key].subtitle}</span><span class="template-meta">${PLANS[key].exercises.length} exercises · ${PLANS[key].exercises.reduce((total, item) => total + item.sets, 0)} sets</span><span class="template-cta">Start Workout ${key} ${icon("plus")}</span></button>`).join("")}</div>
-    <button class="button secondary full-width custom-button" data-action="start">${icon("plus")} Create a custom workout</button><p class="helper">Start with the planned sets and adjust them to your recovery and performance.</p><button class="text-button holiday-button" data-action="start-holiday">Holiday workout · 16 kg kettlebell ${icon("arrow")}</button></section>
+    <button class="button secondary full-width custom-button" data-action="start">${icon("plus")} Create a custom workout</button><button class="text-button holiday-button" data-action="start-holiday">Holiday workout · 16 kg kettlebell ${icon("arrow")}</button></section>
     <section class="journal-section"><div class="stats-grid"><div class="stat"><span class="micro-label">THIS WEEK</span><strong>${thisWeek.length}<span>/ 3</span></strong><span>workouts</span></div><div class="stat"><span class="micro-label">TOTAL LOGGED</span><strong>${state.workouts.length}</strong><span>workouts</span></div><div class="stat"><span class="micro-label">THIS WEEK</span><strong>${thisWeek.reduce((total, item) => total + setCount(item), 0)}</strong><span>working sets</span></div></div><div class="section-heading"><h2>Recent workouts</h2><button class="text-button" data-action="navigate" data-view="history">View all ${icon("arrow")}</button></div>${sorted.length ? `<div class="workout-list">${sorted.slice(0, 4).map(workoutRow).join("")}</div>` : `<div class="empty-state"><span class="empty-icon">${icon("barbell")}</span><h3>Your story starts here.</h3><p>Start a workout and log your first set.<br>We’ll keep the history for you.</p></div>`}<div class="training-note"><span class="tiny-orange-line"></span><p>Consistency over intensity.<br><span>Three days a week. Rest between sessions.</span></p></div></section></div>`;
 }
 
@@ -308,11 +310,35 @@ function historyResults() {
 
 function progressionPage() {
   const report = progressionReport(state.workouts);
-  const cards = report.filter(
-    (entry) =>
-      state.progressionFilter === "all" ||
-      (entry.template || "custom") === state.progressionFilter,
-  );
+  // Exercises that need a change come first, then the order of the workout.
+  const urgent = [
+    "increase",
+    "consider",
+    "reduce",
+    "stalled",
+    "variation",
+    "band",
+  ];
+  const position = (entry) => {
+    const index = (PLANS[entry.template]?.exercises || []).findIndex(
+      (item) => item.name.toLowerCase() === entry.name.toLowerCase(),
+    );
+    return index < 0 ? 999 : index;
+  };
+  const cards = report
+    .filter(
+      (entry) =>
+        state.progressionFilter === "all" ||
+        (entry.template || "custom") === state.progressionFilter,
+    )
+    .sort(
+      (a, b) =>
+        urgent.includes(b.analysis.status) -
+          urgent.includes(a.analysis.status) ||
+        (a.template || "~").localeCompare(b.template || "~") ||
+        position(a) - position(b) ||
+        a.name.localeCompare(b.name),
+    );
   const filters = [
     ["all", "All"],
     ["A", "A"],
@@ -333,9 +359,7 @@ function progressionPage() {
     )
     .join("");
   return (
-    '<button class="text-button back-button" data-action="navigate" data-view="history">' +
-    icon("back") +
-    ' History</button><section class="page-intro compact"><p class="eyebrow">BUILD ON YOUR RESULTS</p><h1>Progression<span class="orange">.</span></h1><p class="intro-copy">Know when to add reps or resistance.</p></section><p class="helper progression-explanation">Progressive overload means gradually increasing the challenge as you get stronger. Build reps first, then increase resistance.</p><details class="panel reference-card progression-guide"><summary>How progressive overload works</summary><div><p><strong>Build reps.</strong> Keep your resistance and planned sets steady. Aim for one more total rep across your sets, within the target range and with controlled technique.</p><p><strong>Increase resistance.</strong> Reach the upper rep target on every set in two consecutive sessions on different days at the same resistance. In both, finish the last set with at least 1 rep in reserve (RIR): you could do at least one more controlled rep. Then try the smallest suitable weight increase, a stronger band or a harder variation.</p><p><strong>Repeat the cycle.</strong> Start near the lower end of your rep range and build up again. Keep your planned set count. Consider an extra set only if progress has stalled across several sessions, recovery is good and you want more training volume. Change one thing at a time.</p><p><strong>Example: 3 × 8–12.</strong> Reach 12 reps on all three sets, repeat at the same resistance on another day, then increase resistance and build from about 8 reps per set.</p><p class="helper">Use the guidance below to adjust your next workout. Dumbbell loads are per dumbbell.</p></div></details><div class="segmented progression-filters" role="group" aria-label="Filter progression">' +
+    '<section class="page-intro compact"><h1>Progression<span class="orange">.</span></h1></section><details class="panel reference-card progression-guide"><summary>How progressive overload works</summary><div><p><strong>Build reps.</strong> Keep your resistance and planned sets steady. Aim for one more total rep across your sets, within the target range and with controlled technique.</p><p><strong>Increase resistance.</strong> Reach the upper rep target on every set in two consecutive sessions on different days at the same resistance. In both, finish the last set with at least 1 rep in reserve (RIR): you could do at least one more controlled rep. Then try the smallest suitable weight increase, a stronger band or a harder variation.</p><p><strong>Repeat the cycle.</strong> Start near the lower end of your rep range and build up again. Keep your planned set count. Consider an extra set only if progress has stalled across several sessions, recovery is good and you want more training volume. Change one thing at a time.</p><p><strong>Example: 3 × 8–12.</strong> Reach 12 reps on all three sets, repeat at the same resistance on another day, then increase resistance and build from about 8 reps per set.</p><p class="helper">Use the guidance below to adjust your next workout. Dumbbell loads are per dumbbell.</p></div></details><div class="segmented progression-filters" role="group" aria-label="Filter progression">' +
     filters +
     "</div>" +
     (cards.length
@@ -352,26 +376,33 @@ function progressionPage() {
         (report.length
           ? "Choose another filter to see your exercise recommendations."
           : "Save a workout with your actual reps to get a target for next time.") +
-        "</p></section>")
+        "</p>" +
+        (report.length
+          ? ""
+          : '<p class="helper progression-explanation">Progressive overload means gradually increasing the challenge as you get stronger. Build reps first, then increase resistance.</p>') +
+        "</section>")
   );
 }
 
+// One compact card per exercise: status and latest result up front, the full
+// advice and history one tap away.
 function progressionCard(entry) {
   const advice = entry.analysis;
+  const resistance = (exercise) => {
+    const weights = [...new Set(exercise.sets.map((set) => set.weight))];
+    return exercise.equipment === "band" || /\bband\b/i.test(exercise.name)
+      ? "Band"
+      : weights.length === 1 && weights[0] === 0
+        ? "Bodyweight"
+        : weights.join(" / ") + " kg";
+  };
+  const reps = (exercise) =>
+    exercise.sets
+      .map((set) => set.reps + (exercise.unilateral ? "/" + set.rightReps : ""))
+      .join(" · ");
+  const latest = advice.history[0]?.exercise;
   const recent = advice.history
     .map(({ workout, exercise }) => {
-      const weights = [...new Set(exercise.sets.map((set) => set.weight))];
-      const resistance =
-        exercise.equipment === "band" || /\bband\b/i.test(exercise.name)
-          ? "Band"
-          : weights.length === 1 && weights[0] === 0
-            ? "Bodyweight"
-            : weights.join(" / ") + " kg";
-      const reps = exercise.sets
-        .map(
-          (set) => set.reps + (exercise.unilateral ? "/" + set.rightReps : ""),
-        )
-        .join(" · ");
       const rir =
         exercise.rir !== "" && exercise.rir != null
           ? " · RIR " + exercise.rir
@@ -382,48 +413,57 @@ function progressionCard(entry) {
         '"><span>' +
         escape(dateText(workout.workout_date)) +
         "</span><strong>" +
-        escape(resistance) +
+        escape(resistance(exercise)) +
         "</strong><small>" +
-        escape(reps + " reps" + rir) +
+        escape(reps(exercise) + " reps" + rir) +
         "</small></button></li>"
       );
     })
     .join("");
-  return (
-    '<section class="panel progression-card" aria-label="' +
-    escape(entry.name + " progression") +
-    '"><div class="progression-card-heading"><span class="micro-label">' +
-    escape(entry.template ? "WORKOUT " + entry.template : "CUSTOM WORKOUT") +
-    "</span><h2>" +
-    escape(entry.name) +
-    '</h2><p class="helper">' +
-    (advice.bounds
-      ? advice.planned +
-        " sets · " +
-        advice.bounds.lower +
-        "–" +
-        advice.bounds.upper +
-        " reps"
-      : "No rep target recorded") +
-    '</p></div><div class="progression-advice ' +
-    (advice.status === "increase"
+  const tone =
+    advice.status === "increase"
       ? "ready"
       : ["reduce", "stalled"].includes(advice.status)
         ? "caution"
-        : "") +
-    '"><h3>' +
+        : "";
+  return (
+    '<section class="panel progression-card ' +
+    tone +
+    '" aria-label="' +
+    escape(entry.name + " progression") +
+    '"><div class="progression-row"><div><span class="micro-label">' +
+    escape(entry.template ? "WORKOUT " + entry.template : "CUSTOM") +
+    (advice.bounds
+      ? " · " +
+        advice.planned +
+        " × " +
+        advice.bounds.lower +
+        "–" +
+        advice.bounds.upper
+      : "") +
+    "</span><h2>" +
+    escape(entry.name) +
+    '</h2></div><p class="progression-latest">' +
+    (latest
+      ? "<strong>" +
+        escape(resistance(latest)) +
+        "</strong><small>" +
+        escape(reps(latest)) +
+        "</small>"
+      : "") +
+    '</p></div><h3 class="progression-status">' +
     escape(advice.title) +
-    "</h3><p>" +
+    '</h3><details class="progression-more"><summary>Details</summary><div class="progression-advice"><p>' +
     escape(advice.message) +
     "</p>" +
     (advice.steps.length
-      ? '<p class="micro-label next-workout-label">NEXT WORKOUT</p><ul class="progression-steps">' +
+      ? '<ul class="progression-steps">' +
         advice.steps.map((step) => "<li>" + escape(step) + "</li>").join("") +
         "</ul>"
       : "") +
-    '</div><p class="micro-label recent-progress-label">RECENT RESULTS · NEWEST FIRST</p><ol class="progression-results">' +
+    '</div><p class="micro-label recent-progress-label">RECENT RESULTS</p><ol class="progression-results">' +
     recent +
-    "</ol></section>"
+    "</ol></details></section>"
   );
 }
 
@@ -433,7 +473,7 @@ function editorPage() {
     state.view = "home";
     return homePage();
   }
-  return `<div class="editor-heading"><button class="text-button back-button" data-action="navigate" data-view="home">${icon("back")} Back</button><span class="draft-status" id="draft-status">Draft saved on this device</span></div><section class="page-intro compact"><p class="eyebrow">${draft.template ? `SESSION · PLAN ${draft.template}` : "YOUR SESSION"}</p><h1>Let’s put in<br>the work<span class="orange">.</span></h1></section>${restTimerMarkup}<form id="workout-form" novalidate><section class="panel workout-basics"><div class="basics-grid"><label>Workout name<input name="workout-name" data-field="name" value="${escape(draft.name)}" placeholder="e.g. Workout A" maxlength="160" required autocomplete="off"></label><label>Day<input name="workout-date" type="date" data-field="workout_date" value="${escape(draft.workout_date)}" required></label></div><label>Workout notes <span class="optional">optional</span><textarea name="workout-comment" data-field="comment" rows="3" maxlength="10000" placeholder="Warm-up, cooldown, HIIT, how you’re feeling…">${escape(draft.comment)}</textarea></label></section>${routineSection("warmup", draft, true)}<div class="section-heading exercise-section-heading"><h2>Exercises <span class="count-label">${draft.exercises.length}</span></h2><span class="micro-label">WEIGHTS IN KG</span></div><p class="helper logging-helper">Enter actual reps. Blank sets are left out when you save. Use 0 kg for bodyweight or bands; record band resistance in exercise notes. Dumbbell loads are per dumbbell.</p><div class="exercise-list">${draft.exercises.map(exerciseCard).join("")}</div><button type="button" class="button secondary full-width add-exercise" data-action="add-exercise">${icon("plus")} Add exercise</button>${routineSection("cardio", draft, true)}${routineSection("cooldown", draft, true)}<p id="form-error" class="form-message error-text" role="alert"></p><div class="save-bar"><div><strong id="draft-set-count">${setCount(draft)} sets logged</strong><span>Draft saved as you type</span></div><button type="submit" class="button primary">${icon("check")} Save workout</button></div></form><button class="text-button danger discard-button" data-action="discard">Discard draft</button>`;
+  return `<div class="editor-heading"><button class="text-button back-button" data-action="navigate" data-view="home">${icon("back")} Back</button><span class="draft-status" id="draft-status">Draft saved on this device</span></div><form id="workout-form" novalidate><section class="workout-basics"><p class="eyebrow">${draft.template ? `PLAN ${draft.template}` : "CUSTOM"}</p><div class="basics-row"><label class="workout-title"><span class="sr-only">Workout name</span><input name="workout-name" data-field="name" value="${escape(draft.name)}" placeholder="Workout name" maxlength="160" required autocomplete="off"></label><label class="workout-day"><span class="sr-only">Day</span><input name="workout-date" type="date" data-field="workout_date" value="${escape(draft.workout_date)}" required></label></div></section>${restTimerMarkup}${routineSection("warmup", draft, true)}<p class="helper logging-helper">Blank sets are skipped. Kg per dumbbell; 0 kg for bodyweight or bands.</p><div class="exercise-list">${draft.exercises.map(exerciseCard).join("")}</div><button type="button" class="button secondary full-width add-exercise" data-action="add-exercise">${icon("plus")} Add exercise</button><label class="workout-notes">Workout notes <span class="optional">optional</span><textarea name="workout-comment" data-field="comment" rows="2" maxlength="10000" placeholder="How you felt, cardio, anything else…">${escape(draft.comment)}</textarea></label>${routineSection("cardio", draft, true)}${routineSection("cooldown", draft, true)}<p id="form-error" class="form-message error-text" role="alert"></p><div class="save-bar"><div><strong id="draft-set-count">${setCount(draft)} sets logged</strong></div><button type="submit" class="button primary">${icon("check")} Save workout</button></div></form><button class="text-button danger discard-button" data-action="discard">Discard draft</button>`;
 }
 
 function exerciseCard(item, index) {
@@ -459,11 +499,12 @@ function exerciseCard(item, index) {
         { excludeId: state.draft.id, beforeDate: state.draft.workout_date },
       )
     : null;
+  // "Build reps" is the normal case and needs no extra line.
   const target =
-    advice && !["new", "unknown"].includes(advice.status)
+    advice && !["new", "unknown", "build"].includes(advice.status)
       ? `<details class="next-target"><summary>Next: ${escape(advice.title)}</summary><p>${escape(advice.message)}</p>${advice.steps.map((step) => `<p>${escape(step)}</p>`).join("")}</details>`
       : "";
-  return `<section class="panel exercise-card" data-exercise-card="${index}"><div class="exercise-card-top"><span class="exercise-number">${String(index + 1).padStart(2, "0")}</span><label class="exercise-name-label"><span class="sr-only">Exercise ${index + 1} name</span><textarea class="exercise-name-input" rows="1" data-exercise="${index}" data-field="name" placeholder="Exercise name" maxlength="160" autocomplete="off" enterkeyhint="done" required>${escape(item.name)}</textarea></label><button type="button" class="icon-button muted" data-action="remove-exercise" data-index="${index}" aria-label="Remove exercise ${index + 1}">${icon("trash")}</button></div>${item.range ? `<div class="exercise-prescription"><span>Target ${escape(item.range)} reps</span></div>` : ""}${planNotes(item, state.draft.template)}${previous ? `<p class="previous-result">Last time <span>${escape(previous.sets.map((set) => `${set.reps}${previous.unilateral ? "/" + set.rightReps : ""} × ${set.weight} kg`).join(" · "))}</span></p>` : ""}${target}<div class="set-table ${item.unilateral ? "unilateral" : ""}"><div class="set-table-header"><span>SET</span><span>KG</span><span>${item.unilateral ? "LEFT" : "REPS"}</span>${item.unilateral ? "<span>RIGHT</span>" : ""}<span></span></div>${item.sets.map((set, setIndex) => `<div class="set-row"><span class="set-number">${setIndex + 1}</span><input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} weight" type="number" inputmode="decimal" min="0" max="1000" step="any" placeholder="0" data-exercise="${index}" data-set="${setIndex}" data-field="weight" value="${escape(set.weight)}"><input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} ${item.unilateral ? "left reps" : "reps"}" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="${escape(item.range?.split(" / ")[0] || "Reps")}" data-exercise="${index}" data-set="${setIndex}" data-field="reps" value="${escape(set.reps)}">${item.unilateral ? `<input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} right reps" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="Reps" data-exercise="${index}" data-set="${setIndex}" data-field="rightReps" value="${escape(set.rightReps)}">` : ""}<button type="button" class="icon-button remove-set" data-action="remove-set" data-index="${index}" data-set="${setIndex}" aria-label="Remove set ${setIndex + 1} from exercise ${index + 1}">×</button></div>`).join("")}</div><button type="button" class="text-button add-set" data-action="add-set" data-index="${index}">${icon("plus")} Add set</button><button type="button" class="text-button exercise-rest" data-action="rest-start" data-index="${index}" aria-label="Start rest for ${escape(item.name || `Exercise ${index + 1}`)}">${icon("clock")} Rest ${formatRest(Number(item.rest) > 0 ? Number(item.rest) : suggestedRest)} · Start timer</button><details class="exercise-notes" data-exercise-id="${escape(item.id)}" ${(state.openNotes.get(item.id) ?? Boolean(item.comment || item.rir !== "" || item.rest !== "")) ? "open" : ""}><summary>Notes & details <span class="optional">optional</span></summary><div class="notes-content"><label>Exercise comment<textarea id="${prefix}-comment" data-exercise="${index}" data-field="comment" rows="2" maxlength="10000" placeholder="Variation, technique, assisted reps…">${escape(item.comment)}</textarea></label><label>Target rep range <span class="optional">optional</span><input data-exercise="${index}" data-field="range" value="${escape(item.range)}" maxlength="40" placeholder="e.g. 8–12"></label><div class="detail-fields"><label>Last-set RIR<input type="number" inputmode="numeric" min="0" max="10" step="1" placeholder="e.g. 2" data-exercise="${index}" data-field="rir" value="${escape(item.rir)}"></label><label>Actual rest (sec)<input type="number" inputmode="numeric" min="0" max="3600" step="1" placeholder="e.g. 150" data-exercise="${index}" data-field="rest" value="${escape(item.rest)}"></label></div><label class="checkbox-label"><input type="checkbox" data-exercise="${index}" data-field="unilateral" ${item.unilateral ? "checked" : ""}> Log left and right reps separately</label></div></details></section>`;
+  return `<section class="panel exercise-card" data-exercise-card="${index}"><div class="exercise-card-top"><span class="exercise-number">${String(index + 1).padStart(2, "0")}</span><label class="exercise-name-label"><span class="sr-only">Exercise ${index + 1} name</span><textarea class="exercise-name-input" rows="1" data-exercise="${index}" data-field="name" placeholder="Exercise name" maxlength="160" autocomplete="off" enterkeyhint="done" required>${escape(item.name)}</textarea></label><button type="button" class="icon-button muted" data-action="remove-exercise" data-index="${index}" aria-label="Remove exercise ${index + 1}">${icon("trash")}</button></div>${item.range || previous ? `<p class="exercise-meta">${item.range ? `<span>${escape(item.range)} reps</span>` : ""}${previous ? `<span class="previous-result">Last time ${escape(previous.sets.map((set) => `${set.reps}${previous.unilateral ? "/" + set.rightReps : ""} × ${set.weight} kg`).join(" · "))}</span>` : ""}</p>` : ""}${target}${planNotes(item, state.draft.template)}<div class="set-table ${item.unilateral ? "unilateral" : ""}"><div class="set-table-header"><span>SET</span><span>KG</span><span>${item.unilateral ? "LEFT" : "REPS"}</span>${item.unilateral ? "<span>RIGHT</span>" : ""}<span></span></div>${item.sets.map((set, setIndex) => `<div class="set-row"><span class="set-number">${setIndex + 1}</span><input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} weight" type="number" inputmode="decimal" min="0" max="1000" step="any" placeholder="0" data-exercise="${index}" data-set="${setIndex}" data-field="weight" value="${escape(set.weight)}"><input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} ${item.unilateral ? "left reps" : "reps"}" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="${escape(item.range?.split(" / ")[0] || "Reps")}" data-exercise="${index}" data-set="${setIndex}" data-field="reps" value="${escape(set.reps)}">${item.unilateral ? `<input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} right reps" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="Reps" data-exercise="${index}" data-set="${setIndex}" data-field="rightReps" value="${escape(set.rightReps)}">` : ""}<button type="button" class="icon-button remove-set" data-action="remove-set" data-index="${index}" data-set="${setIndex}" aria-label="Remove set ${setIndex + 1} from exercise ${index + 1}">×</button></div>`).join("")}</div><div class="card-actions"><button type="button" class="text-button add-set" data-action="add-set" data-index="${index}">${icon("plus")} Add set</button><button type="button" class="text-button exercise-rest" data-action="rest-start" data-index="${index}" aria-label="Start rest for ${escape(item.name || `Exercise ${index + 1}`)}">${icon("clock")} Rest ${formatRest(Number(item.rest) > 0 ? Number(item.rest) : suggestedRest)}</button></div><details class="exercise-notes" data-exercise-id="${escape(item.id)}" ${(state.openNotes.get(item.id) ?? Boolean(item.comment || item.rir !== "" || item.rest !== "")) ? "open" : ""}><summary>Notes & details</summary><div class="notes-content"><label>Exercise comment<textarea id="${prefix}-comment" data-exercise="${index}" data-field="comment" rows="2" maxlength="10000" placeholder="Variation, technique, assisted reps…">${escape(item.comment)}</textarea></label><label>Target rep range <span class="optional">optional</span><input data-exercise="${index}" data-field="range" value="${escape(item.range)}" maxlength="40" placeholder="e.g. 8–12"></label><div class="detail-fields"><label>Last-set RIR<input type="number" inputmode="numeric" min="0" max="10" step="1" placeholder="e.g. 2" data-exercise="${index}" data-field="rir" value="${escape(item.rir)}"></label><label>Actual rest (sec)<input type="number" inputmode="numeric" min="0" max="3600" step="1" placeholder="e.g. 150" data-exercise="${index}" data-field="rest" value="${escape(item.rest)}"></label></div><label class="checkbox-label"><input type="checkbox" data-exercise="${index}" data-field="unilateral" ${item.unilateral ? "checked" : ""}> Log left and right reps separately</label></div></details></section>`;
 }
 
 function detailPage() {

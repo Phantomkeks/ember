@@ -207,7 +207,6 @@ export function analyzeProgression(workouts, target, template, options = {}) {
             ". Complete every planned set with controlled technique and at least 1 rep left on the last set.",
         );
       }
-      steps.push("Sets: keep " + planned + ".");
     }
     return { ...base, status, title, message, steps };
   };
