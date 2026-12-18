@@ -548,30 +548,9 @@ h1 {
     margin-top: 9px;
 }
 
-.training-note {
-    display: flex;
-    gap: 13px;
-    align-items: center;
-    margin-top: 24px;
-}
 
-.tiny-orange-line {
-    height: 32px;
-    width: 2px;
-    background: var(--orange);
-    flex-shrink: 0;
-}
 
-.training-note p {
-    font-size: 12px;
-    color: #d7d4c7;
-    line-height: 1.8;
-}
 
-.training-note span {
-    font-size: 11px;
-    color: var(--muted);
-}
 
 .resume-banner {
     padding: 15px 17px;
@@ -1635,13 +1614,6 @@ input[type='checkbox'] {
     font-weight: 500;
 }
 
-.app-footer {
-    text-align: center;
-    font-size: 9px;
-    color: #7c7c6e;
-    letter-spacing: 2px;
-    padding-top: 10px;
-}
 
 #toast {
     position: fixed;
