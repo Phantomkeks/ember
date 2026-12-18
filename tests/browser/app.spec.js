@@ -90,9 +90,6 @@ test("saves all requested fields and decimal weights across reload", async ({
   await page
     .locator('[data-exercise="1"][data-set="0"][data-field="reps"]')
     .fill("15");
-  await page
-    .getByRole("textbox", { name: "Workout notes" })
-    .fill("Warm-up: walk 5 min\nCooldown: stretch\nHIIT: one A round");
   await page.getByText("Notes & details", { exact: false }).first().click();
   await page
     .getByRole("textbox", { name: "Exercise comment" })
@@ -109,7 +106,6 @@ test("saves all requested fields and decimal weights across reload", async ({
   await page.reload();
   await expect(page.getByRole("heading", { name: /Make every/ })).toBeVisible();
   await page.getByRole("button", { name: /Friday strength/ }).click();
-  await expect(page.getByText(/Warm-up: walk 5 min/)).toBeVisible();
   await expect(
     page.getByText("Controlled lowering", { exact: true }),
   ).toBeVisible();
@@ -202,11 +198,16 @@ test("exports, restores and validates backups without executing comment HTML", a
 }) => {
   await openApp(page);
   await customWorkout(page);
+  await page.getByText("Notes & details", { exact: false }).first().click();
   await page
-    .getByRole("textbox", { name: "Workout notes" })
+    .getByRole("textbox", { name: "Exercise comment" })
+    .first()
     .fill('<img src=x onerror="window.hacked=true">');
   await saveWorkout(page);
-  await expect(page.locator(".saved-notes img")).toHaveCount(0);
+  await expect(page.locator(".exercise-saved-comment")).toContainText(
+    "<img src=x",
+  );
+  await expect(page.locator(".saved-exercise img")).toHaveCount(0);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export JSON" }).click();
@@ -418,7 +419,8 @@ test("Enter in a workout field does not save the workout", async ({ page }) => {
   await name.press("Enter");
   await expect(page.locator("#workout-form")).toBeVisible();
   await expect(page.locator("#draft-set-count")).toHaveText("1 sets logged");
-  const notes = page.locator('[data-field="comment"]').last();
+  await page.getByText("Notes & details", { exact: false }).first().click();
+  const notes = page.getByRole("textbox", { name: "Exercise comment" }).first();
   await notes.fill("Line one");
   await notes.press("Enter");
   await notes.pressSequentially("Line two");

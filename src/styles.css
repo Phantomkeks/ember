@@ -799,11 +799,6 @@ input[type='checkbox'] {
     font-size: 13px;
 }
 
-.workout-notes {
-    display: block;
-    margin-top: 17px;
-}
-
 .basics-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
