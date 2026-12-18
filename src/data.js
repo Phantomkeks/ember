@@ -1,4 +1,5 @@
 import { exerciseNameKey, exerciseTechnique } from "./exercise-guidance.js";
+import { formatRest } from "./rest-timer.js";
 
 export const WORKOUT_LIMITS = Object.freeze({ exercises: 100, sets: 100 });
 
@@ -371,7 +372,7 @@ export function supersetLabel(info) {
     "/2 · " +
     (info.position === 1
       ? "then " + info.partner
-      : "then rest " + info.rest + " s")
+      : "then rest " + formatRest(info.rest))
   );
 }
 

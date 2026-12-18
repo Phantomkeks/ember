@@ -458,3 +458,21 @@ test("comma weights save with a dot and History filters custom workouts", async 
     page.getByRole("button", { name: /Friday strength/ }),
   ).toHaveCount(0);
 });
+
+test("the first superset exercise offers a switch, the second a rest", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.getByRole("button", { name: /Start Workout A/ }).click();
+  const first = page.locator('[data-exercise-card="1"]');
+  const second = page.locator('[data-exercise-card="2"]');
+  await expect(first.locator(".exercise-rest")).toHaveText("Switch 0:15");
+  await expect(first.locator(".exercise-rest")).toHaveAttribute(
+    "aria-label",
+    "Start switch to Dumbbell bent-over row",
+  );
+  await expect(second.locator(".superset-label")).toHaveText(
+    "SUPERSET 1 · 2/2 · then rest 1:30",
+  );
+  await expect(second.locator(".exercise-rest")).toHaveText("Rest 1:30");
+});
