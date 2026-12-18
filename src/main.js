@@ -1,5 +1,6 @@
 import {
   analyzeProgression,
+  applyStages,
   exerciseHistory,
   progressionReport,
   progressionTarget,
@@ -750,7 +751,7 @@ async function handleAction(button) {
   }
   if (action === "start") {
     const template = button.dataset.template || null;
-    const draft = newWorkout(template);
+    const draft = applyStages(newWorkout(template), state.workouts);
     if (template)
       for (const item of draft.exercises) {
         const weights = startingWeights(state.workouts, item, template);

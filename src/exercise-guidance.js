@@ -35,6 +35,18 @@ const technique = {
     "Stand tall with elbows at your sides and palms forward, curl the dumbbells up without moving your elbows forward, then lower slowly to full arm extension. Keep wrists straight and torso still; reduce the load if you need to swing.",
   "Half-kneeling single-arm overhead press":
     "Kneel on one knee with the other foot forward, holding the weight at your shoulder on the side of the kneeling leg. Squeeze that glute, brace and press straight up until your arm is beside your ear, then lower slowly. Keep ribs down; avoid leaning back or to the side.",
+  "Scapular pull-up":
+    "Hang from the bar with straight arms, then pull your shoulder blades down and back so your body rises a few centimetres; lower slowly. Keep elbows straight and legs still; avoid shrugging or swinging.",
+  "Foot-assisted pull-up":
+    "Grip the bar with a chair under it and your feet on the chair. Pull your chest toward the bar, using your legs only as much as needed, then lower slowly to almost straight arms. Keep shoulders down and head neutral; avoid pushing mainly with your legs.",
+  "Band-assisted pull-up":
+    "Loop a band over the bar and put one knee or foot in it. Pull until your chin clears the bar, then lower over 2–3 s to almost straight arms. Keep shoulders down; avoid swinging, kicking or dropping into the bottom.",
+  "Pull-up negative":
+    "Step up from the chair so your chin is over the bar, then lower yourself over 3–5 s to almost straight arms. Step back onto the chair instead of jumping or dropping; end the set when you can no longer control the lowering.",
+  "Chin-up":
+    "Hang with palms facing you and shoulders active, pull your chest toward the bar until your chin clears it, then lower over 2–3 s. Keep legs still and head neutral; avoid kicking, shrugging or dropping into the bottom.",
+  "Pull-up":
+    "Hang with palms facing away, hands slightly wider than shoulders and shoulders active. Pull your chest toward the bar until your chin clears it, then lower over 2–3 s. Keep legs still and head neutral; avoid kicking, shrugging or dropping into the bottom.",
   "Kettlebell goblet squat":
     "Hold the bell at your chest by the sides of the handle, sit down between your hips, then stand through your whole feet. Keep heels down, knees following your toes and your chest up.",
   "Kettlebell single-leg RDL":
