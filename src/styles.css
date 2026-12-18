@@ -796,12 +796,7 @@ input[type='checkbox'] {
     margin: 0;
     width: 150px;
     padding: 9px 10px;
-    font-size: 13px;
-}
-
-.workout-notes {
-    display: block;
-    margin-top: 17px;
+    font-size: 16px;
 }
 
 .basics-grid {

@@ -90,9 +90,6 @@ test("saves all requested fields and decimal weights across reload", async ({
   await page
     .locator('[data-exercise="1"][data-set="0"][data-field="reps"]')
     .fill("15");
-  await page
-    .getByRole("textbox", { name: "Workout notes" })
-    .fill("Warm-up: walk 5 min\nCooldown: stretch\nHIIT: one A round");
   await page.getByText("Notes & details", { exact: false }).first().click();
   await page
     .getByRole("textbox", { name: "Exercise comment" })
@@ -109,7 +106,6 @@ test("saves all requested fields and decimal weights across reload", async ({
   await page.reload();
   await expect(page.getByRole("heading", { name: /Make every/ })).toBeVisible();
   await page.getByRole("button", { name: /Friday strength/ }).click();
-  await expect(page.getByText(/Warm-up: walk 5 min/)).toBeVisible();
   await expect(
     page.getByText("Controlled lowering", { exact: true }),
   ).toBeVisible();
@@ -134,7 +130,7 @@ test("recovers drafts and saves only completed planned sets", async ({
   ).toHaveValue("15");
   await saveWorkout(page);
   await expect(
-    page.getByText("1 exercises · 1 working sets", {
+    page.getByText("1 exercise · 1 working set", {
       exact: true,
     }),
   ).toBeVisible();
@@ -202,11 +198,16 @@ test("exports, restores and validates backups without executing comment HTML", a
 }) => {
   await openApp(page);
   await customWorkout(page);
+  await page.getByText("Notes & details", { exact: false }).first().click();
   await page
-    .getByRole("textbox", { name: "Workout notes" })
+    .getByRole("textbox", { name: "Exercise comment" })
+    .first()
     .fill('<img src=x onerror="window.hacked=true">');
   await saveWorkout(page);
-  await expect(page.locator(".saved-notes img")).toHaveCount(0);
+  await expect(page.locator(".exercise-saved-comment")).toContainText(
+    "<img src=x",
+  );
+  await expect(page.locator(".saved-exercise img")).toHaveCount(0);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export JSON" }).click();
@@ -404,4 +405,56 @@ test("plan page keeps references in one section and leaves starting to Today", a
   await expect(
     reference.getByRole("heading", { name: "Effort, rest & progression" }),
   ).toBeVisible();
+});
+
+test("Enter in a workout field does not save the workout", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: /Start Workout A/ }).click();
+  const reps = page.locator(
+    '[data-exercise="0"][data-set="0"][data-field="reps"]',
+  );
+  await reps.fill("12");
+  await reps.press("Enter");
+  await expect(reps).not.toBeFocused();
+  const name = page.getByRole("textbox", {
+    name: "Workout name",
+    exact: true,
+  });
+  await name.press("Enter");
+  await expect(page.locator("#workout-form")).toBeVisible();
+  await expect(page.locator("#draft-set-count")).toHaveText("1 set logged");
+  await page.getByText("Notes & details", { exact: false }).first().click();
+  const notes = page.getByRole("textbox", { name: "Exercise comment" }).first();
+  await notes.fill("Line one");
+  await notes.press("Enter");
+  await notes.pressSequentially("Line two");
+  await expect(notes).toHaveValue("Line one\nLine two");
+  await saveWorkout(page);
+});
+
+test("comma weights save with a dot and History filters custom workouts", async ({
+  page,
+}) => {
+  await openApp(page);
+  await customWorkout(page);
+  const weight = page.locator(
+    '[data-exercise="0"][data-set="0"][data-field="weight"]',
+  );
+  await weight.fill("");
+  await weight.pressSequentially("12,4");
+  await expect(weight).toHaveValue("12.4");
+  await saveWorkout(page);
+  await expect(page.getByText("1 exercise · 1 working set")).toBeVisible();
+  await page
+    .getByRole("button", { name: "History", exact: true })
+    .last()
+    .click();
+  await page.getByRole("button", { name: "Custom", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: /Friday strength/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "A", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: /Friday strength/ }),
+  ).toHaveCount(0);
 });

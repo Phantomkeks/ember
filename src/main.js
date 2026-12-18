@@ -74,12 +74,7 @@ const escape = (value) =>
         "'": "&#39;",
       })[char],
   );
-const restLabel = (seconds) =>
-  seconds < 120
-    ? seconds + " sec"
-    : seconds % 60 === 0
-      ? seconds / 60 + " min"
-      : formatRest(seconds) + " min";
+const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const dateText = (value) =>
   new Date(`${value}T12:00:00`).toLocaleDateString(undefined, {
     month: "short",
@@ -250,7 +245,7 @@ function fitName(element) {
 }
 
 function workoutRow(workout) {
-  return `<button class="workout-row" data-action="detail" data-id="${escape(workout.id)}"><span class="workout-letter ${workout.template === "B" ? "letter-b" : ""}">${escape(workout.template || "•")}</span><span class="row-info"><strong>${escape(workout.name)}</strong><span>${escape(dateText(workout.workout_date))} <span class="dot-separator">·</span> ${workout.exercises.length} exercises <span class="dot-separator">·</span> ${setCount(workout)} sets</span></span>${icon("chevron")}</button>`;
+  return `<button class="workout-row" data-action="detail" data-id="${escape(workout.id)}"><span class="workout-letter ${workout.template === "B" ? "letter-b" : ""}">${escape(workout.template || "•")}</span><span class="row-info"><strong>${escape(workout.name)}</strong><span>${escape(dateText(workout.workout_date))} <span class="dot-separator">·</span> ${plural(workout.exercises.length, "exercise")} <span class="dot-separator">·</span> ${plural(setCount(workout), "set")}</span></span>${icon("chevron")}</button>`;
 }
 
 function homePage() {
@@ -276,7 +271,7 @@ function homePage() {
     ${state.draft ? `<button class="resume-banner" data-action="resume"><span>${icon("clock")} Continue ${escape(state.draft.name || "your workout")}<small>Your draft is saved on this device</small></span>${icon("arrow")}</button>` : ""}
     <div class="template-grid">${["A", "B"].map((key) => `<button class="template-card ${key === next ? "recommended" : ""}" data-action="start" data-template="${key}"><span class="template-top"><span class="micro-label">${key === next ? "UP NEXT" : "ALTERNATE"}</span>${icon("arrow")}</span><span class="template-letter">${key}</span><span class="template-title">${PLANS[key].subtitle}</span><span class="template-meta">${PLANS[key].exercises.length} exercises · ${PLANS[key].exercises.reduce((total, item) => total + item.sets, 0)} sets</span><span class="template-cta">Start Workout ${key} ${icon("plus")}</span></button>`).join("")}</div>
     <button class="button secondary full-width custom-button" data-action="start">${icon("plus")} Create a custom workout</button><button class="text-button holiday-button" data-action="start-holiday">Holiday workout · 16 kg kettlebell ${icon("arrow")}</button></section>
-    <section class="journal-section"><div class="stats-grid"><div class="stat"><span class="micro-label">THIS WEEK</span><strong>${thisWeek.length}<span>/ 3</span></strong><span>workouts</span></div><div class="stat"><span class="micro-label">TOTAL LOGGED</span><strong>${state.workouts.length}</strong><span>workouts</span></div><div class="stat"><span class="micro-label">THIS WEEK</span><strong>${thisWeek.reduce((total, item) => total + setCount(item), 0)}</strong><span>working sets</span></div></div><div class="section-heading"><h2>Recent workouts</h2><button class="text-button" data-action="navigate" data-view="history">View all ${icon("arrow")}</button></div>${sorted.length ? `<div class="workout-list">${sorted.slice(0, 4).map(workoutRow).join("")}</div>` : `<div class="empty-state"><span class="empty-icon">${icon("barbell")}</span><h3>Your story starts here.</h3><p>Start a workout and log your first set.<br>We’ll keep the history for you.</p></div>`}</section></div>`;
+    <section class="journal-section"><div class="stats-grid"><div class="stat"><span class="micro-label">THIS WEEK</span><strong>${thisWeek.length}<span>/ 3</span></strong><span>workouts</span></div><div class="stat"><span class="micro-label">TOTAL LOGGED</span><strong>${state.workouts.length}</strong><span>workouts</span></div><div class="stat"><span class="micro-label">WEEK SETS</span><strong>${thisWeek.reduce((total, item) => total + setCount(item), 0)}</strong><span>working sets</span></div></div><div class="section-heading"><h2>Recent workouts</h2><button class="text-button" data-action="navigate" data-view="history">View all ${icon("arrow")}</button></div>${sorted.length ? `<div class="workout-list">${sorted.slice(0, 4).map(workoutRow).join("")}</div>` : `<div class="empty-state"><span class="empty-icon">${icon("barbell")}</span><h3>Your story starts here.</h3><p>Start a workout and log your first set.<br>We’ll keep the history for you.</p></div>`}</section></div>`;
 }
 
 function historyPage() {
@@ -284,6 +279,7 @@ function historyPage() {
     ["all", "All"],
     ["A", "A"],
     ["B", "B"],
+    ["custom", "Custom"],
   ]
     .map(
       ([key, label]) =>
@@ -298,7 +294,8 @@ function historyResults() {
   const query = state.search.trim().toLowerCase();
   const matches = sortedWorkouts(state.workouts).filter(
     (workout) =>
-      (state.filter === "all" || workout.template === state.filter) &&
+      (state.filter === "all" ||
+        (workout.template || "custom") === state.filter) &&
       (!query ||
         workout.name.toLowerCase().includes(query) ||
         workout.exercises.some((item) =>
@@ -306,7 +303,7 @@ function historyResults() {
         )),
   );
   return matches.length
-    ? `<p class="helper result-count">${matches.length} workout${matches.length === 1 ? "" : "s"}</p><div class="workout-list">${matches.map(workoutRow).join("")}</div>`
+    ? `<p class="helper result-count">${plural(matches.length, "workout")}</p><div class="workout-list">${matches.map(workoutRow).join("")}</div>`
     : `<div class="empty-state"><span class="empty-icon">${icon("history")}</span><h3>${state.workouts.length ? "No matching workouts." : "A fresh start."}</h3><p>${state.workouts.length ? "Try a different search or filter." : "Your saved workouts will appear here."}</p></div>`;
 }
 
@@ -475,11 +472,11 @@ function editorPage() {
     state.view = "home";
     return homePage();
   }
-  return `<div class="editor-heading"><button class="text-button back-button" data-action="navigate" data-view="home">${icon("back")} Back</button><span class="draft-status sr-only" id="draft-status" role="status">Draft saved on this device</span></div><form id="workout-form" novalidate><section class="workout-basics"><p class="eyebrow">${draft.template ? `PLAN ${draft.template}` : "CUSTOM"}</p><div class="basics-row"><label class="workout-title"><span class="sr-only">Workout name</span><input name="workout-name" data-field="name" value="${escape(draft.name)}" placeholder="Workout name" maxlength="160" required autocomplete="off"></label><label class="workout-day"><span class="sr-only">Day</span><input name="workout-date" type="date" data-field="workout_date" value="${escape(draft.workout_date)}" required></label></div></section>${restTimerMarkup}${routineSection("warmup", draft, true)}<p class="helper logging-helper">Blank sets are skipped. Kg per dumbbell; 0 kg for bodyweight or bands.</p><div class="exercise-list">${draft.exercises.map(exerciseCard).join("")}</div><button type="button" class="button secondary full-width add-exercise" data-action="add-exercise">${icon("plus")} Add exercise</button><label class="workout-notes">Workout notes <span class="optional">optional</span><textarea name="workout-comment" data-field="comment" rows="2" maxlength="10000" placeholder="How you felt, cardio, anything else…">${escape(draft.comment)}</textarea></label>${routineSection("cardio", draft, true)}${routineSection("cooldown", draft, true)}<p id="form-error" class="form-message error-text" role="alert"></p><div class="save-bar"><div><strong id="draft-set-count">${setCount(draft)} sets logged</strong></div><button type="submit" class="button primary">${icon("check")} Save workout</button></div></form><button class="text-button danger discard-button" data-action="discard">Discard draft</button>`;
+  return `<div class="editor-heading"><button class="text-button back-button" data-action="navigate" data-view="home">${icon("back")} Back</button><span class="draft-status sr-only" id="draft-status" role="status">Draft saved on this device</span></div><form id="workout-form" novalidate><section class="workout-basics"><p class="eyebrow">${draft.template ? `PLAN ${draft.template}` : "CUSTOM"}</p><div class="basics-row"><label class="workout-title"><span class="sr-only">Workout name</span><input name="workout-name" data-field="name" value="${escape(draft.name)}" placeholder="Workout name" maxlength="160" required autocomplete="off"></label><label class="workout-day"><span class="sr-only">Day</span><input name="workout-date" type="date" data-field="workout_date" value="${escape(draft.workout_date)}" required></label></div></section>${restTimerMarkup}${routineSection("warmup", draft, true)}<p class="helper logging-helper">Blank sets are skipped. Kg per dumbbell; 0 kg for bodyweight or bands.</p><div class="exercise-list">${draft.exercises.map(exerciseCard).join("")}</div><button type="button" class="button secondary full-width add-exercise" data-action="add-exercise">${icon("plus")} Add exercise</button>${routineSection("cardio", draft, true)}${routineSection("cooldown", draft, true)}<p id="form-error" class="form-message error-text" role="alert"></p><div class="save-bar"><div><strong id="draft-set-count">${plural(setCount(draft), "set")} logged</strong></div><button type="submit" class="button primary">${icon("check")} Save workout</button></div></form><button class="text-button danger discard-button" data-action="discard">Discard draft</button>`;
 }
 
 function planExercise(item, pair, key) {
-  return `<details class="plan-exercise${pair ? ` superset superset-${pair.position === 1 ? "first" : "second"}` : ""}"><summary><span>${pair ? `<span class="superset-label">${escape(supersetLabel(pair))}</span>` : ""}<strong>${escape(item.name)}</strong><small>${escape(item.range)} reps · ${item.equipment === "band" ? "Band resistance" : item.weight === 0 ? "Bodyweight" : `${item.weight} kg`}</small></span><span class="plan-set-count">${item.sets}</span></summary>${exerciseIllustration(item.name, key)}<p>${escape(item.note)}</p><p class="helper">${item.superset && item.rest < item.pairRest ? `Superset: go straight to ${escape(item.superset)}` : `${item.superset ? "Superset: rest" : "Suggested rest:"} ${restLabel(item.rest)}${item.unilateral ? " after both sides" : ""}`}.</p></details>`;
+  return `<details class="plan-exercise${pair ? ` superset superset-${pair.position === 1 ? "first" : "second"}` : ""}"><summary><span>${pair ? `<span class="superset-label">${escape(supersetLabel(pair))}</span>` : ""}<strong>${escape(item.name)}</strong><small>${escape(item.range)} reps · ${item.equipment === "band" ? "Band resistance" : item.weight === 0 ? "Bodyweight" : `${item.weight} kg`}</small></span><span class="plan-set-count">${item.sets}</span></summary>${exerciseIllustration(item.name, key)}<p>${escape(item.note)}</p><p class="helper">${item.superset && item.rest < item.pairRest ? `Superset: go straight to ${escape(item.superset)}` : `${item.superset ? "Superset: rest" : "Suggested rest:"} ${formatRest(item.rest)}${item.unilateral ? " after both sides" : ""}`}.</p></details>`;
 }
 
 function exerciseCard(item, index) {
@@ -518,13 +515,13 @@ function exerciseCard(item, index) {
     advice && !["new", "unknown", "build"].includes(advice.status)
       ? `<details class="next-target"><summary>Next: ${escape(advice.title)}</summary><p>${escape(advice.message)}</p>${advice.steps.map((step) => `<p>${escape(step)}</p>`).join("")}</details>`
       : "";
-  return `<section class="panel exercise-card${pair ? ` superset superset-${pair.position === 1 ? "first" : "second"}` : ""}" data-exercise-card="${index}">${pair ? `<p class="superset-label">${escape(supersetLabel(pair))}</p>` : ""}<div class="exercise-card-top"><span class="exercise-number">${String(index + 1).padStart(2, "0")}</span><label class="exercise-name-label"><span class="sr-only">Exercise ${index + 1} name</span><textarea class="exercise-name-input" rows="1" data-exercise="${index}" data-field="name" placeholder="Exercise name" maxlength="160" autocomplete="off" enterkeyhint="done" required>${escape(item.name)}</textarea></label><button type="button" class="icon-button muted" data-action="remove-exercise" data-index="${index}" aria-label="Remove exercise ${index + 1}">${icon("trash")}</button></div>${item.range || previous ? `<p class="exercise-meta">${item.range ? `<span>${escape(item.range)} reps</span>` : ""}${previous ? `<span class="previous-result">Last time ${escape(previous.sets.map((set) => `${set.reps}${previous.unilateral ? "/" + set.rightReps : ""} × ${set.weight} kg`).join(" · "))}</span>` : ""}</p>` : ""}${target}${planNotes(item, state.draft.template)}<div class="set-table ${item.unilateral ? "unilateral" : ""}"><div class="set-table-header"><span>SET</span><span>KG</span><span>${item.unilateral ? "LEFT" : "REPS"}</span>${item.unilateral ? "<span>RIGHT</span>" : ""}<span></span></div>${item.sets.map((set, setIndex) => `<div class="set-row"><span class="set-number">${setIndex + 1}</span><input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} weight" type="number" inputmode="decimal" min="0" max="1000" step="any" placeholder="0" data-exercise="${index}" data-set="${setIndex}" data-field="weight" value="${escape(set.weight)}"><input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} ${item.unilateral ? "left reps" : "reps"}" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="${escape(item.range?.split(" / ")[0] || "Reps")}" data-exercise="${index}" data-set="${setIndex}" data-field="reps" value="${escape(set.reps)}">${item.unilateral ? `<input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} right reps" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="Reps" data-exercise="${index}" data-set="${setIndex}" data-field="rightReps" value="${escape(set.rightReps)}">` : ""}${setIndex === item.sets.length - 1 && item.sets.length > 1 ? `<button type="button" class="icon-button remove-set" data-action="remove-set" data-index="${index}" data-set="${setIndex}" aria-label="Remove set ${setIndex + 1} from exercise ${index + 1}">×</button>` : "<span></span>"}</div>`).join("")}</div><div class="rir-row" role="group" aria-label="${label} reps left on last set"><span class="micro-label">REPS LEFT</span><div class="rir-choices">${rirChoices}</div></div><div class="card-actions"><button type="button" class="text-button add-set" data-action="add-set" data-index="${index}">${icon("plus")} Add set</button><button type="button" class="text-button exercise-rest" data-action="rest-start" data-index="${index}" aria-label="Start rest for ${escape(item.name || `Exercise ${index + 1}`)}">${icon("clock")} Rest ${formatRest(suggestedRest)}</button></div><details class="exercise-notes" data-exercise-id="${escape(item.id)}" ${(state.openNotes.get(item.id) ?? Boolean(item.comment)) ? "open" : ""}><summary>Notes & details</summary><div class="notes-content"><label>Exercise comment<textarea id="${prefix}-comment" data-exercise="${index}" data-field="comment" rows="2" maxlength="10000" placeholder="Variation, technique, assisted reps…">${escape(item.comment)}</textarea></label>${source ? "" : `<label>Target rep range <span class="optional">optional</span><input data-exercise="${index}" data-field="range" value="${escape(item.range)}" maxlength="40" placeholder="e.g. 8–12"></label><label class="checkbox-label"><input type="checkbox" data-exercise="${index}" data-field="unilateral" ${item.unilateral ? "checked" : ""}> Log left and right reps separately</label>`}</div></details></section>`;
+  return `<section class="panel exercise-card${pair ? ` superset superset-${pair.position === 1 ? "first" : "second"}` : ""}" data-exercise-card="${index}">${pair ? `<p class="superset-label">${escape(supersetLabel(pair))}</p>` : ""}<div class="exercise-card-top"><span class="exercise-number">${String(index + 1).padStart(2, "0")}</span><label class="exercise-name-label"><span class="sr-only">Exercise ${index + 1} name</span><textarea class="exercise-name-input" rows="1" data-exercise="${index}" data-field="name" placeholder="Exercise name" maxlength="160" autocomplete="off" enterkeyhint="done" required>${escape(item.name)}</textarea></label><button type="button" class="icon-button muted" data-action="remove-exercise" data-index="${index}" aria-label="Remove exercise ${index + 1}">${icon("trash")}</button></div>${item.range || previous ? `<p class="exercise-meta">${item.range ? `<span>${escape(item.range)} reps</span>` : ""}${previous ? `<span class="previous-result">Last time ${escape(previous.sets.map((set) => `${set.reps}${previous.unilateral ? "/" + set.rightReps : ""} × ${set.weight} kg`).join(" · "))}</span>` : ""}</p>` : ""}${target}${planNotes(item, state.draft.template)}<div class="set-table ${item.unilateral ? "unilateral" : ""}"><div class="set-table-header"><span>SET</span><span>KG</span><span>${item.unilateral ? "LEFT" : "REPS"}</span>${item.unilateral ? "<span>RIGHT</span>" : ""}<span></span></div>${item.sets.map((set, setIndex) => `<div class="set-row"><span class="set-number">${setIndex + 1}</span><input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} weight" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-exercise="${index}" data-set="${setIndex}" data-field="weight" value="${escape(set.weight)}"><input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} ${item.unilateral ? "left reps" : "reps"}" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="${escape(item.range?.split(" / ")[0] || "Reps")}" data-exercise="${index}" data-set="${setIndex}" data-field="reps" value="${escape(set.reps)}">${item.unilateral ? `<input aria-label="${escape(item.name || `Exercise ${index + 1}`)} set ${setIndex + 1} right reps" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="Reps" data-exercise="${index}" data-set="${setIndex}" data-field="rightReps" value="${escape(set.rightReps)}">` : ""}${setIndex === item.sets.length - 1 && item.sets.length > 1 ? `<button type="button" class="icon-button remove-set" data-action="remove-set" data-index="${index}" data-set="${setIndex}" aria-label="Remove set ${setIndex + 1} from exercise ${index + 1}">×</button>` : "<span></span>"}</div>`).join("")}</div><div class="rir-row" role="group" aria-label="${label} reps left on last set"><span class="micro-label">REPS LEFT</span><div class="rir-choices">${rirChoices}</div></div><div class="card-actions"><button type="button" class="text-button add-set" data-action="add-set" data-index="${index}">${icon("plus")} Add set</button><button type="button" class="text-button exercise-rest" data-action="rest-start" data-index="${index}" aria-label="Start rest for ${escape(item.name || `Exercise ${index + 1}`)}">${icon("clock")} Rest ${formatRest(suggestedRest)}</button></div><details class="exercise-notes" data-exercise-id="${escape(item.id)}" ${(state.openNotes.get(item.id) ?? Boolean(item.comment)) ? "open" : ""}><summary>Notes & details</summary><div class="notes-content"><label>Exercise comment<textarea id="${prefix}-comment" data-exercise="${index}" data-field="comment" rows="2" maxlength="10000" placeholder="Variation, technique, assisted reps…">${escape(item.comment)}</textarea></label>${source ? "" : `<label>Target rep range <span class="optional">optional</span><input data-exercise="${index}" data-field="range" value="${escape(item.range)}" maxlength="40" placeholder="e.g. 8–12"></label><label class="checkbox-label"><input type="checkbox" data-exercise="${index}" data-field="unilateral" ${item.unilateral ? "checked" : ""}> Log left and right reps separately</label>`}</div></details></section>`;
 }
 
 function detailPage() {
   const workout = state.workouts.find((item) => item.id === state.detailId);
   if (!workout) return "<p>Workout not found.</p>";
-  return `<button class="text-button back-button" data-action="navigate" data-view="history">${icon("back")} History</button><section class="page-intro compact"><p class="eyebrow">${escape(dateText(workout.workout_date))}</p><h1>${escape(workout.name)}<span class="orange">.</span></h1><p class="intro-copy">${workout.exercises.length} exercises · ${setCount(workout)} working sets</p></section><div class="detail-actions"><button class="button primary" data-action="repeat">${icon("plus")} Repeat workout</button><button class="button secondary" data-action="edit">Edit</button></div>${workout.comment ? `<section class="panel saved-notes"><p class="micro-label">WORKOUT NOTES</p><p class="preserve-lines">${escape(workout.comment)}</p></section>` : ""}${routineSection("warmup", workout)}<div class="saved-exercises">${workout.exercises.map((item, index) => `<section class="panel saved-exercise"><h2><span class="orange">${String(index + 1).padStart(2, "0")}</span> ${escape(item.name)}</h2>${planNotes(item, workout.template)}<div class="saved-sets">${item.sets.map((set, setIndex) => `<div><span>Set ${setIndex + 1}</span><strong>${escape(set.reps)}${item.unilateral ? ` L / ${escape(set.rightReps)} R` : ""} <span>reps</span></strong><strong>${item.equipment === "band" ? "Band resistance" : set.weight === 0 ? "Bodyweight" : `${escape(set.weight)} <span>kg</span>`}</strong></div>`).join("")}</div>${item.rir !== "" || item.rest !== "" ? `<p class="saved-metrics">${item.rir !== "" ? `Last-set RIR: ${escape(item.rir)}` : ""}${item.rir !== "" && item.rest !== "" ? " · " : ""}${item.rest !== "" ? `Rest: ${escape(item.rest)} sec` : ""}</p>` : ""}${item.comment ? `<p class="preserve-lines exercise-saved-comment">${escape(item.comment)}</p>` : ""}</section>`).join("")}</div>${routineSection("cardio", workout)}${routineSection("cooldown", workout)}<button class="text-button danger delete-workout" data-action="delete">${icon("trash")} Delete workout</button>`;
+  return `<button class="text-button back-button" data-action="navigate" data-view="history">${icon("back")} History</button><section class="page-intro compact"><p class="eyebrow">${escape(dateText(workout.workout_date))}</p><h1>${escape(workout.name)}<span class="orange">.</span></h1><p class="intro-copy">${plural(workout.exercises.length, "exercise")} · ${plural(setCount(workout), "working set")}</p></section><div class="detail-actions"><button class="button primary" data-action="repeat">${icon("plus")} Repeat workout</button><button class="button secondary" data-action="edit">Edit</button></div>${workout.comment ? `<section class="panel saved-notes"><p class="micro-label">WORKOUT NOTES</p><p class="preserve-lines">${escape(workout.comment)}</p></section>` : ""}${routineSection("warmup", workout)}<div class="saved-exercises">${workout.exercises.map((item, index) => `<section class="panel saved-exercise"><h2><span class="orange">${String(index + 1).padStart(2, "0")}</span> ${escape(item.name)}</h2>${planNotes(item, workout.template)}<div class="saved-sets">${item.sets.map((set, setIndex) => `<div><span>Set ${setIndex + 1}</span><strong>${escape(set.reps)}${item.unilateral ? ` L / ${escape(set.rightReps)} R` : ""} <span>reps</span></strong><strong>${item.equipment === "band" ? "Band resistance" : set.weight === 0 ? "Bodyweight" : `${escape(set.weight)} <span>kg</span>`}</strong></div>`).join("")}</div>${item.rir !== "" || item.rest !== "" ? `<p class="saved-metrics">${item.rir !== "" ? `Last-set RIR: ${escape(item.rir)}` : ""}${item.rir !== "" && item.rest !== "" ? " · " : ""}${item.rest !== "" ? `Rest: ${formatRest(item.rest)}` : ""}</p>` : ""}${item.comment ? `<p class="preserve-lines exercise-saved-comment">${escape(item.comment)}</p>` : ""}</section>`).join("")}</div>${routineSection("cardio", workout)}${routineSection("cooldown", workout)}<button class="text-button danger delete-workout" data-action="delete">${icon("trash")} Delete workout</button>`;
 }
 
 function planPage() {
@@ -666,7 +663,18 @@ async function runSync() {
       await loadWorkouts(scope);
       state.sync = failed ? "error" : "idle";
       refreshStatus();
-      if (["home", "detail", "progression"].includes(state.view)) render();
+      if (["home", "detail", "progression"].includes(state.view)) {
+        // A background sync must not collapse what the user has expanded.
+        const open = [...app.querySelectorAll("main details")].map(
+          (element) => element.open,
+        );
+        render();
+        const details = app.querySelectorAll("main details");
+        if (details.length === open.length)
+          details.forEach((element, index) => {
+            element.open = open[index];
+          });
+      }
       if (state.view === "history")
         document.querySelector("#history-results").innerHTML = historyResults();
     }
@@ -987,8 +995,14 @@ app.addEventListener("click", async (event) => {
   }
 });
 app.addEventListener("keydown", (event) => {
-  // Enter finishes a name like in a single-line field.
-  if (event.key === "Enter" && event.target.matches(".exercise-name-input")) {
+  // Enter finishes a field instead of saving the workout; only Save submits.
+  // Notes textareas keep Enter for line breaks; exercise names are single-line.
+  if (
+    event.key === "Enter" &&
+    event.target.matches(
+      "#workout-form input, #workout-form .exercise-name-input",
+    )
+  ) {
     event.preventDefault();
     event.target.blur();
   }
@@ -1018,6 +1032,8 @@ app.addEventListener("input", (event) => {
     fitName(element);
   }
   const { exercise, set, field } = element.dataset;
+  if (field === "weight" && element.value.includes(","))
+    element.value = element.value.replaceAll(",", ".");
   if (exercise !== undefined && set !== undefined)
     state.draft.exercises[Number(exercise)].sets[Number(set)][field] =
       element.value;
@@ -1037,7 +1053,8 @@ app.addEventListener("input", (event) => {
     }
   } else state.draft[field] = element.value;
   const count = document.querySelector("#draft-set-count");
-  if (count) count.textContent = `${setCount(state.draft)} sets logged`;
+  if (count)
+    count.textContent = `${plural(setCount(state.draft), "set")} logged`;
   scheduleDraft();
 });
 app.addEventListener("change", async (event) => {
@@ -1080,7 +1097,7 @@ app.addEventListener("change", async (event) => {
       if (
         !(await confirmAction(
           "Import workouts?",
-          `Add ${additions.length} workouts? Existing entries will be kept.`,
+          `Add ${plural(additions.length, "workout")}? Existing entries will be kept.`,
           "Import",
         ))
       ) {
