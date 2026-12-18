@@ -22,15 +22,15 @@ For browser checks, install Chromium once and run:
 
 ```sh
 npx playwright install chromium
-npm run test:e2e -- --grep-invert "captures the phone and desktop previews"
+npm run test:e2e
 ```
 
 The browser suite builds and serves the production app and covers workout editing,
 draft recovery, backups, rest timers, offline use, and cloud sync with a mocked
-Supabase backend. The check workflow runs it in Chromium with one worker and
-excludes preview screenshots. Deployments run unit tests and a build, keeping
-browser installation and browser tests out of the deployment job. Running
-`npm run test:e2e` without the filter also refreshes the images in `docs/`.
+Supabase backend. The check workflow runs it in Chromium with one worker.
+Deployments run unit tests and a build, keeping browser installation and browser
+tests out of the deployment job. Preview screenshots are skipped by default;
+`npm run previews` refreshes the images in `docs/`.
 
 ## Deploy to GitHub Pages
 

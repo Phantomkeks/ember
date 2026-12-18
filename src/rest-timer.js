@@ -2,8 +2,15 @@ export function formatRest(seconds) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 
+// Two short beeps and a longer, higher one: about 3 seconds in total.
+const BEEPS = [
+  [0, 0.45, 660],
+  [0.65, 0.45, 660],
+  [1.3, 1.6, 880],
+];
+
 export const restTimerMarkup =
-  '<section class="panel rest-timer" aria-label="Rest timer"><div class="rest-timer-heading"><div><span class="micro-label">REST TIMER</span><p id="rest-exercise">Between sets</p></div><output id="rest-countdown" role="timer" aria-label="Rest time remaining">1:30</output></div><div class="rest-timer-controls"><label>Seconds<input id="rest-duration" type="number" min="1" max="3600" step="1" value="90" inputmode="numeric"></label><button type="button" class="button secondary" data-action="rest-toggle">Start</button><button type="button" class="text-button" data-action="rest-reset">Reset</button><span id="rest-status" role="status" aria-live="polite">Ready</span></div></section>';
+  '<section class="panel rest-timer" aria-label="Rest timer"><div class="rest-timer-heading"><div><span class="micro-label">REST TIMER</span><p id="rest-exercise">Between sets</p></div><output id="rest-countdown" role="timer" aria-label="Rest time remaining">1:30</output></div><div class="rest-timer-controls"><label><span class="label-text">Seconds</span><input id="rest-duration" type="number" min="1" max="3600" step="1" value="90" inputmode="numeric"></label><button type="button" class="button secondary" data-action="rest-toggle">Start</button><button type="button" class="text-button" data-action="rest-reset">Reset</button><span id="rest-status" role="status" aria-live="polite">Ready</span></div></section>';
 
 export class RestTimer {
   constructor(onFinish = () => {}) {
@@ -55,6 +62,17 @@ export class RestTimer {
       }
     }
     this.mounted = true;
+    // Any tap in the editor unlocks sound, also for a timer restored after a reload.
+    if (!this.listening) {
+      this.listening = true;
+      document.addEventListener("pointerdown", () => {
+        if (this.mounted) this.unlockAudio();
+      });
+      // Locking the phone breaks iOS audio; the next tap rebuilds it.
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") this.audioStale = true;
+      });
+    }
     document.querySelector("#rest-duration").value = this.timer.duration;
     this.tick();
     this.interval = setInterval(() => this.tick(), 250);
@@ -192,11 +210,26 @@ export class RestTimer {
     output.classList.toggle("rest-complete", this.timer.finished);
   }
 
+  // iOS only plays sound started from a tap, so each tap unlocks it for the chime later.
   unlockAudio() {
+    // After the screen was locked, iOS leaves audio "interrupted" (or silently
+    // broken) and resume() does not bring it back, so this tap rebuilds it.
+    if (
+      this.audioStale ||
+      ["interrupted", "closed"].includes(this.audio?.state)
+    ) {
+      if (this.audio) void this.audio.close().catch(() => {});
+      this.audio = null;
+    }
+    this.audioStale = false;
     try {
-      if ("audioSession" in navigator) {
-        navigator.audioSession.type = "playback";
-      }
+      // "playback" is the only type iOS plays in silent mode; "transient" or
+      // "ambient" would be muted by the silent switch.
+      if ("audioSession" in navigator) navigator.audioSession.type = "playback";
+    } catch {
+      /* Older browsers use their default audio behaviour. */
+    }
+    try {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       this.audio ||= new AudioContext();
       void this.audio.resume().catch(() => {});
@@ -206,15 +239,36 @@ export class RestTimer {
   }
 
   chime() {
-    if (!this.audio || this.audio.state !== "running") return;
-    const tone = this.audio.createOscillator();
-    const gain = this.audio.createGain();
-    tone.frequency.value = 660;
-    gain.gain.setValueAtTime(0.15, this.audio.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, this.audio.currentTime + 0.8);
-    tone.connect(gain).connect(this.audio.destination);
-    tone.start();
-    tone.stop(this.audio.currentTime + 0.8);
+    try {
+      navigator.vibrate?.([400, 200, 400, 200, 900]);
+    } catch {
+      /* Vibration is optional (not available on iPhone). */
+    }
+    this.tone();
+  }
+
+  // Two short beeps and a long one through Web Audio, which iOS plays in silent mode.
+  tone() {
+    if (!this.audio) return;
+    const play = () => {
+      const now = this.audio.currentTime;
+      for (const [start, length, frequency] of BEEPS) {
+        const tone = this.audio.createOscillator();
+        const gain = this.audio.createGain();
+        tone.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.2, now + start);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + start + length);
+        tone.connect(gain).connect(this.audio.destination);
+        tone.start(now + start);
+        tone.stop(now + start + length);
+      }
+    };
+    if (this.audio.state === "running") play();
+    else
+      void this.audio
+        .resume()
+        .then(play)
+        .catch(() => {});
   }
 
   async requestWakeLock() {

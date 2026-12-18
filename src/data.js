@@ -327,6 +327,105 @@ export const PLANS = {
   },
 };
 
+// Travel option for a week with only the 16 kg kettlebell. It is saved as a custom
+// workout, so Plan A and B progression stays untouched.
+export const HOLIDAY = {
+  name: "Holiday workout",
+  exercises: [
+    exercise(
+      "Kettlebell goblet squat",
+      3,
+      "12–20",
+      16,
+      90,
+      "Lower over 3 s to make 16 kg challenging.",
+    ),
+    exercise(
+      "Kettlebell single-leg RDL",
+      3,
+      "8–12 / leg",
+      16,
+      60,
+      "Start with the back foot lightly on the floor (B-stance) or a hand on a wall; go fully single-leg once you are steady. Rest after both legs.",
+      true,
+    ),
+    exercise(
+      "Push-up",
+      3,
+      "8–20",
+      0,
+      15,
+      "Superset: after each set, go straight to the single-arm kettlebell row, then rest. Put your feet on a chair once 20 reps are easy.",
+    ),
+    exercise(
+      "Single-arm kettlebell row",
+      3,
+      "10–15 / arm",
+      16,
+      90,
+      "Superset: after both arms, rest 90 sec, then return to push-ups. Support one hand on a chair.",
+      true,
+    ),
+    exercise(
+      "Kettlebell Bulgarian split squat",
+      3,
+      "8–15 / leg",
+      0,
+      60,
+      "Rear foot on a chair. First session with bodyweight (log 0 kg); hold the kettlebell at your chest from the second session if that felt easy. Rest after both legs.",
+      true,
+    ),
+    exercise(
+      "Two-handed kettlebell press",
+      3,
+      "8–12",
+      16,
+      90,
+      "Hold the bell by both sides of the handle (about 8 kg per arm). If it is too easy, do pike push-ups instead.",
+    ),
+    exercise(
+      "Kettlebell curl",
+      2,
+      "10–15",
+      16,
+      15,
+      "Superset: go straight to the overhead triceps extension, then rest. Hold the bell by both sides of the handle.",
+    ),
+    exercise(
+      "Kettlebell overhead triceps extension",
+      2,
+      "10–15",
+      16,
+      60,
+      "Superset: rest 60 sec, then return to curls. Use a comfortable range; if it feels unstable, do it lying on the floor.",
+    ),
+    exercise(
+      "Two-handed kettlebell swing",
+      3,
+      "15–20",
+      16,
+      60,
+      "Learn the hinge first; stop the set when the bell no longer floats to chest height.",
+    ),
+  ],
+};
+
+export function newHolidayWorkout() {
+  const draft = newWorkout(null);
+  draft.name = HOLIDAY.name;
+  draft.exercises = HOLIDAY.exercises.map((source) => {
+    const item = newExercise(source);
+    item.sets = Array.from({ length: source.sets }, () => ({
+      id: uid(),
+      reps: "",
+      rightReps: "",
+      weight: source.weight,
+    }));
+    return item;
+  });
+  return draft;
+}
+
 // Every exercise a plan can prescribe, including progression stages not in its default list.
 export const planSources = (template) => {
   const plan = PLANS[template];
@@ -335,9 +434,10 @@ export const planSources = (template) => {
 
 export function exerciseGuidance(item, template = null) {
   const key = exerciseNameKey(item.name);
-  const source = [template, ...Object.keys(PLANS)]
-    .flatMap(planSources)
-    .find((exercise) => exerciseNameKey(exercise.name) === key);
+  const source = [
+    ...[template, ...Object.keys(PLANS)].flatMap(planSources),
+    ...HOLIDAY.exercises,
+  ].find((exercise) => exerciseNameKey(exercise.name) === key);
   // Resolve current notes by name so existing saves receive updated guidance too.
   return source?.note || exerciseTechnique(item.name) || item.guidance || "";
 }
@@ -504,7 +604,7 @@ export function prepareWorkout(draft) {
     });
     exercises.push({
       ...item,
-      name: item.name.trim(),
+      name: item.name.trim().replace(/\s+/g, " "),
       plannedSets,
       rir: item.rir === "" ? "" : Number(item.rir),
       rest: item.rest === "" ? "" : Number(item.rest),

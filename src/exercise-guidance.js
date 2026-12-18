@@ -47,6 +47,24 @@ const technique = {
     "Hang with palms facing you and shoulders active, pull your chest toward the bar until your chin clears it, then lower over 2–3 s. Keep legs still and head neutral; avoid kicking, shrugging or dropping into the bottom.",
   "Pull-up":
     "Hang with palms facing away, hands slightly wider than shoulders and shoulders active. Pull your chest toward the bar until your chin clears it, then lower over 2–3 s. Keep legs still and head neutral; avoid kicking, shrugging or dropping into the bottom.",
+  "Kettlebell goblet squat":
+    "Hold the bell at your chest by the sides of the handle, sit down between your hips, then stand through your whole feet. Keep heels down, knees following your toes and your chest up.",
+  "Kettlebell single-leg RDL":
+    "Hold the bell in the hand opposite the standing leg. Hinge at the hip as the free leg travels back, lower the bell along the standing shin, then stand tall. Keep hips level and back neutral; reduce the range if you lose balance.",
+  "Push-up":
+    "Place hands just wider than shoulders and keep a straight line from head to heels. Lower your chest between your hands, then press back up; elevate your hands if you cannot keep the line.",
+  "Single-arm kettlebell row":
+    "Support one hand on a chair with a flat back, row the bell toward your hip, then lower it slowly. Keep your torso still; avoid twisting or shrugging.",
+  "Kettlebell Bulgarian split squat":
+    "Put your rear foot on a chair, lower the back knee toward the floor, then push through the front foot to stand. Keep the front knee tracking with your toes; hold a wall for balance if needed.",
+  "Two-handed kettlebell press":
+    "Hold the bell upside down at your chest by both sides of the handle, brace and press it straight overhead, then lower slowly. Keep ribs down; avoid leaning back.",
+  "Kettlebell curl":
+    "Hold the bell by both sides of the handle with elbows at your sides, curl it up without swinging, then lower slowly to straight arms.",
+  "Kettlebell overhead triceps extension":
+    "Hold the bell upside down overhead with both hands, bend your elbows to lower it behind your head, then straighten your arms. Keep elbows pointing forward and ribs down; use a pain-free depth.",
+  "Two-handed kettlebell swing":
+    "Hinge your hips back with soft knees, then drive your hips forward so the bell floats to chest height. Keep your back neutral; avoid lifting with your arms or leaning back.",
   "Single-arm overhead triceps extension":
     "Raise one dumbbell overhead, bend your elbow to lower it behind your head, then straighten your arm slowly. Keep ribs down, wrist neutral and upper arm steady; use a pain-free depth and avoid arching your back.",
   "Seated calf raise":
@@ -106,10 +124,12 @@ const technique = {
 export const MOVEMENT_SAFETY =
   "Use a controllable load and a comfortable range. Stop for sharp or joint pain.";
 
+// Matches progression: case and extra spaces or line breaks don't make a new exercise.
 export const exerciseNameKey = (name) =>
   String(name ?? "")
     .trim()
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/\s+/g, " ");
 
 const techniques = new Map(
   Object.entries(technique).map(([name, text]) => [

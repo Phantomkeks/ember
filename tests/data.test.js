@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import {
   PLANS,
   PLATES,
+  exerciseGuidance,
+  HOLIDAY,
+  newHolidayWorkout,
   localDate,
   validDate,
   newWorkout,
@@ -423,4 +426,40 @@ test("backups with missing optional fields restore and null sets are rejected cl
   const broken = loggedWorkout();
   broken.exercises[0].sets = [null];
   assert.throws(() => validateBackup(backup([broken])), /invalid exercise/);
+});
+
+test("saved exercise names drop accidental spaces and line breaks", () => {
+  const draft = newWorkout("A");
+  const item = draft.exercises[0];
+  item.name = "  Goblet \n  squat ";
+  item.sets[0].reps = "10";
+  const saved = prepareWorkout(draft);
+  assert.equal(saved.exercises[0].name, "Goblet squat");
+  // Older saves with extra spaces still find their plan notes.
+  assert.equal(
+    exerciseGuidance({ name: "goblet   squat" }, "A"),
+    exerciseGuidance({ name: "Goblet squat" }, "A"),
+  );
+});
+
+test("the holiday workout is a custom 16 kg kettlebell session with its own notes", () => {
+  const draft = newHolidayWorkout();
+  assert.equal(draft.template, null);
+  assert.equal(draft.name, "Holiday workout");
+  assert.deepEqual(
+    draft.exercises.map((item) => item.name),
+    HOLIDAY.exercises.map((item) => item.name),
+  );
+  const planNames = new Set(
+    Object.values(PLANS).flatMap((plan) => plan.exercises.map((e) => e.name)),
+  );
+  for (const [index, item] of draft.exercises.entries()) {
+    const source = HOLIDAY.exercises[index];
+    // Unique names keep holiday history and notes apart from Plan A and B.
+    assert.ok(!planNames.has(item.name), item.name);
+    assert.equal(item.sets.length, source.sets);
+    assert.ok(item.sets.every((set) => set.weight === 0 || set.weight === 16));
+    assert.equal(exerciseGuidance(item), source.note);
+    assert.ok(source.note.length > 80, item.name);
+  }
 });

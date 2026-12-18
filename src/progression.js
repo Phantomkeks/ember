@@ -6,6 +6,7 @@ import {
   planSources,
   sortedWorkouts,
 } from "./data.js";
+import { formatRest } from "./rest-timer.js";
 
 const normalize = (value) =>
   String(value || "")
@@ -81,6 +82,12 @@ export function analyzeProgression(workouts, target, template, options = {}) {
   const loads = (target.smallSteps ? [...PLATES, ...SMALL_STEPS] : PLATES)
     .map(([load]) => load)
     .sort((x, y) => x - y);
+  const resistanceLabel = () =>
+    isBand(target)
+      ? "the same band"
+      : weight === 0
+        ? "bodyweight"
+        : weight + " kg";
   const result = (status, title, message) => {
     const steps = [];
     const resistance = isBand(target)
@@ -118,6 +125,46 @@ export function analyzeProgression(workouts, target, template, options = {}) {
             bounds.upper +
             " with controlled technique.",
         );
+      } else if (status === "reduce" || status === "stalled") {
+        const lower =
+          base.targetWeight !== null
+            ? "use " +
+              base.targetWeight +
+              " kg (−" +
+              Number((weight - base.targetWeight).toFixed(2)) +
+              " kg)"
+            : isBand(target)
+              ? "use a lighter band or less tension"
+              : weight === 0
+                ? "use an easier or assisted variation and log it under its own name"
+                : "use a lighter weight";
+        const label = isBand(target) ? "Resistance: " : "Weight: ";
+        if (status === "stalled") {
+          steps.push(
+            "Recovery: check sleep and stress, rest at least " +
+              formatRest(target.rest || 90) +
+              " between sets and finish the last set with 1–2 reps left.",
+          );
+          steps.push(
+            label +
+              "keep " +
+              resistance +
+              " for one more session. If your reps still don't go up, " +
+              lower +
+              ".",
+          );
+        } else {
+          steps.push(label + lower + ".");
+          steps.push(
+            "Reps: build from " +
+              bounds.lower +
+              " per set" +
+              sides +
+              " toward " +
+              bounds.upper +
+              " with controlled technique, then increase again.",
+          );
+        }
       } else if (status === "band") {
         steps.push(
           target.nextStage
@@ -178,7 +225,6 @@ export function analyzeProgression(workouts, target, template, options = {}) {
             ". Complete every planned set with controlled technique and at least 1 rep left on the last set.",
         );
       }
-      steps.push("Sets: keep " + planned + ".");
     }
     return { ...base, status, title, message, steps };
   };
@@ -258,7 +304,85 @@ export function analyzeProgression(workouts, target, template, options = {}) {
         bounds.lower +
         " with controlled technique, reduce the weight.",
     );
-  if (!atCeiling(latest))
+  if (!atCeiling(latest)) {
+    // Consecutive sessions on different days at the latest weight, newest first.
+    const streak = [];
+    for (const entry of history) {
+      if (
+        streak.length &&
+        entry.workout.workout_date === streak.at(-1).workout.workout_date
+      )
+        continue;
+      if (uniformWeight(entry.exercise, planned) !== weight) break;
+      if (entry.exercise.sets.length < planned) break;
+      streak.push(entry);
+    }
+    const totalReps = (entry) =>
+      workingSets(entry.exercise, planned).reduce(
+        (sum, set) =>
+          sum +
+          (Number(set.reps) || 0) +
+          (entry.exercise.unilateral ? Number(set.rightReps) || 0 : 0),
+        0,
+      );
+    const belowRange = (entry) =>
+      workingSets(entry.exercise, planned).some(
+        (set) =>
+          Number(set.reps) < bounds.lower ||
+          (entry.exercise.unilateral && Number(set.rightReps) < bounds.lower),
+      );
+    const noGain = (count) =>
+      streak.length >= count &&
+      totalReps(streak[0]) <= totalReps(streak[count - 1]);
+    const lighter = () => {
+      if (isBand(target) || weight === 0) return null;
+      const options = loads.filter((load) => load < weight - 0.001);
+      return options.length ? options.at(-1) : null;
+    };
+    const reduceTitle = () =>
+      base.targetWeight !== null
+        ? "Reduce to " + base.targetWeight + " kg"
+        : "Make it easier";
+    if (streak.length >= 2 && belowRange(streak[0]) && belowRange(streak[1])) {
+      base.targetWeight = lighter();
+      return result(
+        "reduce",
+        reduceTitle(),
+        "Some sets stayed below " +
+          bounds.lower +
+          " reps in your last two sessions at " +
+          resistanceLabel() +
+          ". Go one step lighter and build back up through " +
+          bounds.lower +
+          "–" +
+          bounds.upper +
+          " reps.",
+      );
+    }
+    if (noGain(4)) {
+      base.targetWeight = lighter();
+      return result(
+        "reduce",
+        reduceTitle(),
+        "Your total reps have not gone up for 4 sessions at " +
+          resistanceLabel() +
+          ". Go one step lighter, build back up through " +
+          bounds.lower +
+          "–" +
+          bounds.upper +
+          " reps and try this weight again later.",
+      );
+    }
+    if (noGain(3)) {
+      base.targetWeight = lighter();
+      return result(
+        "stalled",
+        "Progress has stalled",
+        "Your total reps have not gone up for 3 sessions at " +
+          resistanceLabel() +
+          ". Check your recovery first; if the next session is not better, go one step lighter.",
+      );
+    }
     return result(
       "build",
       "Build reps",
@@ -269,6 +393,7 @@ export function analyzeProgression(workouts, target, template, options = {}) {
         " sets" +
         (target.unilateral ? ", on both sides." : "."),
     );
+  }
   if (!previous || !atCeiling(previous))
     return result(
       "repeat",
@@ -394,7 +519,10 @@ export function startingWeights(workouts, item, template) {
     progressionTarget(item, template),
     template,
   );
-  if (advice.status === "increase")
+  if (
+    (advice.status === "increase" || advice.status === "reduce") &&
+    advice.targetWeight !== null
+  )
     return item.sets.map(() => advice.targetWeight);
   const latest = advice.history[0]?.exercise;
   if (!latest?.sets.length) return null;

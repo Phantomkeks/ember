@@ -95,6 +95,7 @@ test("progression report shows evidence, filters plans and opens saved sessions"
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await card.locator(".progression-more > summary").click();
   await card.locator(".progression-results button").first().click();
   await expect(
     page.getByRole("button", { name: "Repeat workout", exact: true }),
@@ -115,9 +116,12 @@ test("progression has its own tab and keeps the workout draft intact", async ({
     await expect(
       card.locator('[data-set="' + i + '"][data-field="weight"]'),
     ).toHaveValue("17.4");
+  // Plan exercises take range and sides from the plan, so those fields are hidden.
   await card.locator(".exercise-notes > summary").click();
-  await expect(card.getByLabel("Target rep range")).toHaveValue(source.range);
-  await card.getByLabel("Target rep range").fill("6–10");
+  await expect(card.getByLabel("Target rep range")).toHaveCount(0);
+  await card.getByLabel("Exercise comment").fill("Felt strong");
+  // The bottom navigation is hidden while logging; leave via Back.
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await openReport(page);
   await expect(
     page.getByRole("heading", { name: "Progression." }),
@@ -129,7 +133,7 @@ test("progression has its own tab and keeps the workout draft intact", async ({
       '[data-exercise-card="1"] [data-set="0"][data-field="weight"]',
     ),
   ).toHaveValue("17.4");
-  await expect(card.getByLabel("Target rep range")).toHaveValue("6–10");
+  await expect(card.getByLabel("Exercise comment")).toHaveValue("Felt strong");
 });
 
 test("incomplete most recent sessions cannot recommend a load increase", async ({
@@ -169,9 +173,6 @@ test("report explains the next workout and clears an increase prompt after heavi
   );
   await expect(card.locator(".progression-steps")).toContainText(
     "Reps: start near 8 per set, then build back toward 12",
-  );
-  await expect(card.locator(".progression-steps")).toContainText(
-    "Sets: keep 3",
   );
   await page.locator(".progression-guide > summary").click();
   await expect(page.locator(".progression-guide")).toContainText(
