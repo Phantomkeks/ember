@@ -140,7 +140,7 @@ test("recovers drafts and saves only completed planned sets", async ({
   ).toBeVisible();
   await expect(page.locator(".saved-exercise")).toHaveCount(1);
 });
-test("logs unilateral reps, RIR and actual rest, and repeats without fabricating results", async ({
+test("logs unilateral reps and RIR, and repeats without fabricating results", async ({
   page,
 }) => {
   await openApp(page);
@@ -150,14 +150,16 @@ test("logs unilateral reps, RIR and actual rest, and repeats without fabricating
   await page
     .locator('[data-exercise="0"][data-set="0"][data-field="rightReps"]')
     .fill("10");
-  await page.getByLabel("Last-set RIR").fill("2");
-  await page.getByLabel("Actual rest (sec)").fill("150");
+  await page
+    .getByRole("group", { name: /reps left on last set/ })
+    .getByRole("button", { name: "2", exact: true })
+    .click();
   await saveWorkout(page);
   await expect(
     page.getByText("12 L / 10 R reps", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Last-set RIR: 2 · Rest: 150 sec", { exact: true }),
+    page.getByText("Last-set RIR: 2", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Repeat workout" }).click();
   await expect(
@@ -354,5 +356,48 @@ test("the holiday workout starts from a small link and saves as a custom workout
   await page.getByRole("button", { name: "Progression", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Kettlebell goblet squat progression" }),
-  ).toContainText("CUSTOM WORKOUT");
+  ).toContainText("CUSTOM · 3 × 12–20");
+});
+
+test("plan exercises keep logging compact: one remove button, reps-left chips, no plan fields", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.getByRole("button", { name: /Start Workout A/ }).click();
+  const card = page.locator('[data-exercise-card="0"]');
+  await expect(card.locator(".remove-set")).toHaveCount(1);
+  await expect(card.locator(".remove-set")).toHaveAttribute(
+    "aria-label",
+    "Remove set " + PLANS.A.exercises[0].sets + " from exercise 1",
+  );
+  const chips = card.getByRole("group", { name: /reps left on last set/ });
+  await chips.getByRole("button", { name: "1", exact: true }).click();
+  await expect(
+    chips.getByRole("button", { name: "1", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await chips.getByRole("button", { name: "1", exact: true }).click();
+  await expect(chips.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await card.locator(".exercise-notes > summary").click();
+  await expect(card.getByLabel("Exercise comment")).toBeVisible();
+  await expect(card.getByLabel("Target rep range")).toHaveCount(0);
+  await expect(card.getByLabel("Actual rest (sec)")).toHaveCount(0);
+  await expect(
+    card.getByLabel("Log left and right reps separately"),
+  ).toHaveCount(0);
+});
+
+test("plan page keeps references in one section and leaves starting to Today", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
+  await expect(page.locator(".plan-card [data-action=start]")).toHaveCount(0);
+  const reference = page.locator(".reference-card", { hasText: "Reference" });
+  await reference.locator("summary").click();
+  await expect(
+    reference.getByRole("heading", { name: "Dumbbell plate guide" }),
+  ).toBeVisible();
+  await expect(
+    reference.getByRole("heading", { name: "Effort, rest & progression" }),
+  ).toBeVisible();
 });
