@@ -130,7 +130,7 @@ test("recovers drafts and saves only completed planned sets", async ({
   ).toHaveValue("15");
   await saveWorkout(page);
   await expect(
-    page.getByText("1 exercises · 1 working sets", {
+    page.getByText("1 exercise · 1 working set", {
       exact: true,
     }),
   ).toBeVisible();
@@ -418,7 +418,7 @@ test("Enter in a workout field does not save the workout", async ({ page }) => {
   });
   await name.press("Enter");
   await expect(page.locator("#workout-form")).toBeVisible();
-  await expect(page.locator("#draft-set-count")).toHaveText("1 sets logged");
+  await expect(page.locator("#draft-set-count")).toHaveText("1 set logged");
   await page.getByText("Notes & details", { exact: false }).first().click();
   const notes = page.getByRole("textbox", { name: "Exercise comment" }).first();
   await notes.fill("Line one");
@@ -426,4 +426,31 @@ test("Enter in a workout field does not save the workout", async ({ page }) => {
   await notes.pressSequentially("Line two");
   await expect(notes).toHaveValue("Line one\nLine two");
   await saveWorkout(page);
+});
+
+test("comma weights save with a dot and History filters custom workouts", async ({
+  page,
+}) => {
+  await openApp(page);
+  await customWorkout(page);
+  const weight = page.locator(
+    '[data-exercise="0"][data-set="0"][data-field="weight"]',
+  );
+  await weight.fill("");
+  await weight.pressSequentially("12,4");
+  await expect(weight).toHaveValue("12.4");
+  await saveWorkout(page);
+  await expect(page.getByText("1 exercise · 1 working set")).toBeVisible();
+  await page
+    .getByRole("button", { name: "History", exact: true })
+    .last()
+    .click();
+  await page.getByRole("button", { name: "Custom", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: /Friday strength/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "A", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: /Friday strength/ }),
+  ).toHaveCount(0);
 });

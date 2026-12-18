@@ -1,4 +1,5 @@
 import { PLANS, PLATES, SMALL_STEPS, sortedWorkouts } from "./data.js";
+import { formatRest } from "./rest-timer.js";
 
 const normalize = (value) =>
   String(value || "")
@@ -134,8 +135,8 @@ export function analyzeProgression(workouts, target, template, options = {}) {
         if (status === "stalled") {
           steps.push(
             "Recovery: check sleep and stress, rest at least " +
-              (target.rest || 90) +
-              " sec between sets and finish the last set with 1–2 reps left.",
+              formatRest(target.rest || 90) +
+              " between sets and finish the last set with 1–2 reps left.",
           );
           steps.push(
             label +
