@@ -388,7 +388,7 @@ test("three sessions without more total reps stall; a fourth suggests a lighter 
   assert.equal(stalled.status, "stalled");
   assert.match(
     stalled.steps.join(" "),
-    /Recovery:.*rest at least 2:00 between sets/,
+    /Recovery:.*rest at least 1:30 after each superset pair/,
   );
   assert.match(
     stalled.steps.join(" "),

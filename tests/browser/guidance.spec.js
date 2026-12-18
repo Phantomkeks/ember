@@ -88,8 +88,13 @@ test("existing saves receive current notes when old guidance is stale or missing
   draft.exercises[0].sets[0].reps = "10";
   draft.exercises[0].guidance = "Old logging-only note";
   draft.exercises[0].comment = "My own technique reminder";
-  draft.exercises[1].sets[0].reps = "10";
-  delete draft.exercises[1].guidance;
+  // Keep the squat first and the row second, whatever the plan order.
+  const row = draft.exercises.find(
+    (item) => item.name === "Dumbbell bent-over row",
+  );
+  draft.exercises = [draft.exercises[0], row];
+  row.sets[0].reps = "10";
+  delete row.guidance;
   const workout = prepareWorkout(draft);
   await page.goto("/");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
