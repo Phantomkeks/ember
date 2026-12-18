@@ -980,8 +980,14 @@ app.addEventListener("click", async (event) => {
   }
 });
 app.addEventListener("keydown", (event) => {
-  // Enter finishes a name like in a single-line field.
-  if (event.key === "Enter" && event.target.matches(".exercise-name-input")) {
+  // Enter finishes a field instead of saving the workout; only Save submits.
+  // Notes textareas keep Enter for line breaks; exercise names are single-line.
+  if (
+    event.key === "Enter" &&
+    event.target.matches(
+      "#workout-form input, #workout-form .exercise-name-input",
+    )
+  ) {
     event.preventDefault();
     event.target.blur();
   }

@@ -401,3 +401,27 @@ test("plan page keeps references in one section and leaves starting to Today", a
     reference.getByRole("heading", { name: "Effort, rest & progression" }),
   ).toBeVisible();
 });
+
+test("Enter in a workout field does not save the workout", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: /Start Workout A/ }).click();
+  const reps = page.locator(
+    '[data-exercise="0"][data-set="0"][data-field="reps"]',
+  );
+  await reps.fill("12");
+  await reps.press("Enter");
+  await expect(reps).not.toBeFocused();
+  const name = page.getByRole("textbox", {
+    name: "Workout name",
+    exact: true,
+  });
+  await name.press("Enter");
+  await expect(page.locator("#workout-form")).toBeVisible();
+  await expect(page.locator("#draft-set-count")).toHaveText("1 sets logged");
+  const notes = page.locator('[data-field="comment"]').last();
+  await notes.fill("Line one");
+  await notes.press("Enter");
+  await notes.pressSequentially("Line two");
+  await expect(notes).toHaveValue("Line one\nLine two");
+  await saveWorkout(page);
+});
