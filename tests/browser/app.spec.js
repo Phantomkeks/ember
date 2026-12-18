@@ -385,3 +385,19 @@ test("plan exercises keep logging compact: one remove button, reps-left chips, n
     card.getByLabel("Log left and right reps separately"),
   ).toHaveCount(0);
 });
+
+test("plan page keeps references in one section and leaves starting to Today", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
+  await expect(page.locator(".plan-card [data-action=start]")).toHaveCount(0);
+  const reference = page.locator(".reference-card", { hasText: "Reference" });
+  await reference.locator("summary").click();
+  await expect(
+    reference.getByRole("heading", { name: "Dumbbell plate guide" }),
+  ).toBeVisible();
+  await expect(
+    reference.getByRole("heading", { name: "Effort, rest & progression" }),
+  ).toBeVisible();
+});
