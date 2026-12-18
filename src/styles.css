@@ -1007,6 +1007,36 @@ input[type='checkbox'] {
     color: #858577;
 }
 
+.rir-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 10px 0 4px;
+}
+
+.rir-choices {
+    display: flex;
+    gap: 6px;
+}
+
+.rir-choice {
+    min-width: 40px;
+    min-height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+}
+
+.rir-choice[aria-pressed="true"] {
+    border-color: var(--orange);
+    background: #ff7a321a;
+    color: var(--orange);
+}
+
 .card-actions {
     display: flex;
     align-items: center;

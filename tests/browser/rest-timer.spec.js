@@ -82,14 +82,10 @@ test("rest timer accepts custom rest and does not log strength sets", async ({
 }) => {
   await page.clock.install();
   await startWorkout(page);
-  const card = page.locator('[data-exercise-card="0"]');
-  await card.locator(".exercise-notes > summary").click();
-  await card.getByRole("spinbutton", { name: "Actual rest (sec)" }).fill("45");
-  await card
-    .getByRole("button", {
-      name: "Start rest for " + PLANS.A.exercises[0].name,
-      exact: true,
-    })
+  await page.getByRole("spinbutton", { name: "Seconds" }).fill("45");
+  await page
+    .getByRole("region", { name: "Rest timer" })
+    .getByRole("button", { name: "Start", exact: true })
     .click();
   await expect(page.getByRole("timer")).toHaveText("0:45");
   await page.clock.fastForward(45000);
