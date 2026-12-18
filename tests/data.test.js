@@ -6,6 +6,8 @@ import {
   exerciseGuidance,
   supersetInfo,
   supersetLabel,
+  HOLIDAY,
+  newHolidayWorkout,
   localDate,
   validDate,
   newWorkout,
@@ -484,4 +486,26 @@ test("superset labels number pairs and disappear when a pair is split", () => {
   const row = draft.findIndex((item) => item.name === "Dumbbell bent-over row");
   assert.equal(supersetInfo(draft, row, "A"), null);
   assert.equal(supersetInfo(draft, row, null), null);
+});
+
+test("the holiday workout is a custom 16 kg kettlebell session with its own notes", () => {
+  const draft = newHolidayWorkout();
+  assert.equal(draft.template, null);
+  assert.equal(draft.name, "Holiday workout");
+  assert.deepEqual(
+    draft.exercises.map((item) => item.name),
+    HOLIDAY.exercises.map((item) => item.name),
+  );
+  const planNames = new Set(
+    Object.values(PLANS).flatMap((plan) => plan.exercises.map((e) => e.name)),
+  );
+  for (const [index, item] of draft.exercises.entries()) {
+    const source = HOLIDAY.exercises[index];
+    // Unique names keep holiday history and notes apart from Plan A and B.
+    assert.ok(!planNames.has(item.name), item.name);
+    assert.equal(item.sets.length, source.sets);
+    assert.ok(item.sets.every((set) => set.weight === 0 || set.weight === 16));
+    assert.equal(exerciseGuidance(item), source.note);
+    assert.ok(source.note.length > 80, item.name);
+  }
 });

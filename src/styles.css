@@ -548,30 +548,9 @@ h1 {
     margin-top: 9px;
 }
 
-.training-note {
-    display: flex;
-    gap: 13px;
-    align-items: center;
-    margin-top: 24px;
-}
 
-.tiny-orange-line {
-    height: 32px;
-    width: 2px;
-    background: var(--orange);
-    flex-shrink: 0;
-}
 
-.training-note p {
-    font-size: 12px;
-    color: #d7d4c7;
-    line-height: 1.8;
-}
 
-.training-note span {
-    font-size: 11px;
-    color: var(--muted);
-}
 
 .resume-banner {
     padding: 15px 17px;
@@ -782,7 +761,47 @@ input[type='checkbox'] {
 }
 
 .workout-basics {
-    padding: 23px;
+    margin-bottom: 14px;
+}
+
+.basics-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.workout-title {
+    flex: 1;
+    min-width: 0;
+}
+
+/* The workout name doubles as the page title. */
+.workout-title input {
+    margin: 0;
+    padding: 6px 2px;
+    font-size: 26px;
+    font-weight: 650;
+    letter-spacing: -.6px;
+    background: none;
+    border-color: transparent;
+}
+
+.workout-title input:focus {
+    border-color: var(--orange);
+    box-shadow: none;
+}
+
+.workout-day input {
+    margin: 0;
+    width: 150px;
+    padding: 9px 10px;
+    font-size: 13px;
+}
+
+.workout-notes {
+    display: block;
+    margin-top: 17px;
 }
 
 .basics-grid {
@@ -812,7 +831,8 @@ input[type='checkbox'] {
 }
 
 .logging-helper {
-    margin-bottom: 20px;
+    margin: 12px 0 14px;
+    font-size: 11px;
 }
 
 .exercise-list {
@@ -973,16 +993,56 @@ input[type='checkbox'] {
     font-family: inherit;
 }
 
-.previous-result {
-    color: #858577;
-    font-size: 10px;
-    line-height: 1.65;
-    margin-bottom: 15px;
+.exercise-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin: 2px 0 8px;
+    font-size: 11px;
+    line-height: 1.6;
+    color: #b9b7a8;
 }
 
-.previous-result span {
-    color: #bcb9a8;
-    margin-left: 7px;
+.previous-result {
+    color: #858577;
+}
+
+.rir-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 10px 0 4px;
+}
+
+.rir-choices {
+    display: flex;
+    gap: 6px;
+}
+
+.rir-choice {
+    min-width: 40px;
+    min-height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+}
+
+.rir-choice[aria-pressed="true"] {
+    border-color: var(--orange);
+    background: #ff7a321a;
+    color: var(--orange);
+}
+
+.card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
 }
 
 .set-table-header, .set-row {
@@ -1037,7 +1097,7 @@ input[type='checkbox'] {
 }
 
 .add-set {
-    margin: 0 0 8px 40px;
+    margin: 0 0 0 40px;
 }
 
 .add-set .icon {
@@ -1093,7 +1153,8 @@ input[type='checkbox'] {
     border: 1px solid #494538;
     border-radius: 15px;
     position: sticky;
-    bottom: calc(103px + env(safe-area-inset-bottom));
+    /* The navigation is hidden while logging, so the save bar sits at the bottom. */
+    bottom: max(15px, env(safe-area-inset-bottom));
     backdrop-filter: blur(12px);
     z-index: 5;
     box-shadow: 0 8px 25px #0006;
@@ -1350,10 +1411,6 @@ input[type='checkbox'] {
     margin-bottom: 14px;
 }
 
-.plan-card > .button {
-    margin-top: 17px;
-}
-
 .plan-reference {
     display: grid;
     gap: 12px;
@@ -1505,6 +1562,18 @@ input[type='checkbox'] {
     color: #cfccb9;
 }
 
+/* Once a project is saved, the form hides behind a small link. */
+.connection-settings.configured {
+    margin-top: 12px;
+    border-top: 0;
+}
+
+.connection-settings.configured:not([open]) > summary {
+    padding: 6px 0;
+    font-size: 12px;
+    color: var(--orange);
+}
+
 .settings-card form > label {
     margin-bottom: 18px;
 }
@@ -1583,13 +1652,6 @@ input[type='checkbox'] {
     font-weight: 500;
 }
 
-.app-footer {
-    text-align: center;
-    font-size: 9px;
-    color: #7c7c6e;
-    letter-spacing: 2px;
-    padding-top: 10px;
-}
 
 #toast {
     position: fixed;
@@ -1753,10 +1815,6 @@ dialog p {
 
     .filter-control {
         margin-top: 2px;
-    }
-
-    .workout-basics {
-        padding: 20px;
     }
 
     .basics-grid {
@@ -1982,8 +2040,13 @@ dialog p {
 }
 
 .rest-timer {
-    padding: 16px 20px;
-    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
 }
 
 .rest-timer.is-running {
@@ -1995,9 +2058,11 @@ dialog p {
 
 .rest-timer-heading {
     display: flex;
-    justify-content: space-between;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
     align-items: center;
     gap: 12px;
+    min-width: 0;
 }
 
 .rest-timer-heading p {
@@ -2008,7 +2073,7 @@ dialog p {
 }
 
 #rest-countdown {
-    font-size: 32px;
+    font-size: 24px;
     color: var(--orange);
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
@@ -2016,30 +2081,44 @@ dialog p {
 
 .rest-timer-controls {
     display: flex;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 10px;
+    align-items: center;
+    gap: 8px;
 }
 
 .rest-timer-controls label {
-    width: 72px;
+    width: 64px;
+}
+
+/* The seconds field explains itself; its label stays for screen readers. */
+.rest-timer-controls label .label-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
 }
 
 .rest-timer-controls input {
     padding: 8px;
-    margin-top: 4px;
+    margin: 0;
+    text-align: center;
 }
 
 .rest-timer-controls .button {
-    min-height: 44px;
-    padding: 10px 16px;
+    min-height: 40px;
+    padding: 8px 14px;
 }
 
 #rest-status {
-    font-size: 11px;
-    color: var(--muted);
-    align-self: center;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+.rest-timer-heading .micro-label {
+    display: none;
 }
 
 #rest-countdown.rest-complete {
@@ -2051,7 +2130,6 @@ dialog p {
     align-items: center;
     gap: 8px;
     color: var(--orange);
-    margin-bottom: 10px;
     min-height: 44px;
 }
 
@@ -2071,61 +2149,87 @@ dialog p {
 .progression-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-    gap: 16px;
+    gap: 10px;
 }
 
 .progression-card {
-    padding: 22px;
+    padding: 14px 16px 6px;
     min-width: 0;
+    border-left: 3px solid var(--border);
+}
+
+.progression-card.ready {
+    border-left-color: #b3d69a;
+}
+
+.progression-card.caution {
+    border-left-color: #e8c46a;
+}
+
+.progression-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
 }
 
 .progression-card h2 {
-    font-size: 17px;
-    line-height: 1.5;
-    margin-top: 8px;
+    font-size: 15px;
+    line-height: 1.4;
+    margin-top: 4px;
     overflow-wrap: anywhere;
 }
 
-.progression-advice {
-    border-left: 2px solid var(--orange);
-    padding: 12px 14px;
-    background: #ff7a3208;
-    margin: 16px 0;
+.progression-latest {
+    text-align: right;
+    flex-shrink: 0;
+    font-size: 13px;
 }
 
-.progression-advice h3 {
+.progression-latest small {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 3px;
+}
+
+.progression-status {
     font-size: 13px;
     font-weight: 550;
     color: var(--orange);
+    margin-top: 8px;
 }
 
-.progression-advice p {
-    font-size: 12px;
-    color: var(--muted);
-    line-height: 1.8;
-    margin-top: 6px;
-}
-
-
-
-.progression-advice.ready {
-    border-color: #b3d69a;
-}
-
-.progression-advice.ready h3 {
+.progression-card.ready .progression-status {
     color: #b3d69a;
 }
 
-.progression-advice.caution {
-    border-color: #e8c46a;
-}
-
-.progression-advice.caution h3 {
+.progression-card.caution .progression-status {
     color: #e8c46a;
 }
 
+.progression-more > summary {
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+    padding: 8px 0;
+    min-height: 32px;
+}
+
+.progression-advice p,
+.progression-steps {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+}
+
+.progression-steps {
+    padding-left: 18px;
+    margin-top: 6px;
+}
+
 .recent-progress-label {
-    margin: 20px 0 10px;
+    margin: 14px 0 4px;
 }
 
 .progression-results {
@@ -2162,20 +2266,15 @@ dialog p {
     margin-bottom: 20px;
 }
 
-.next-workout-label {
-    margin-top: 16px !important;
-}
-
-.progression-steps {
-    padding-left: 18px;
-    margin: 8px 0 0;
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.8;
-}
-
 .progression-steps li + li {
-    margin-top: 8px;
+    margin-top: 6px;
+}
+
+/* Small, secondary entry point: Plan A and B stay the main path. */
+.holiday-button {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted);
 }
 
 /* Supersets: a label and an orange line joining the two exercises of a pair. */

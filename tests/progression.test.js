@@ -219,7 +219,8 @@ test("next-workout guidance distinguishes reps, resistance and sets", () => {
     ready.steps.join(" "),
     /Reps: start near 8 per set, then build back toward 12/,
   );
-  assert.match(ready.steps.join(" "), /Sets: keep 3/);
+  // The set count only changes by choice, so it is not repeated in every tip.
+  assert.doesNotMatch(ready.steps.join(" "), /Sets: keep/);
   const building = analyzeProgression(
     [session("2026-12-01", { reps: 10 })],
     target,

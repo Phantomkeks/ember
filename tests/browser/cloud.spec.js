@@ -330,3 +330,17 @@ test("account creation explains email confirmation", async ({ page }) => {
     .click();
   await expect(page.locator("#auth-message")).toContainText("Check your email");
 });
+
+test("the connection form folds away once saved and disappears while signed in", async ({
+  page,
+}) => {
+  await mockSupabase(page);
+  await page.goto("/");
+  await configure(page);
+  const connection = page.locator(".connection-settings");
+  await expect(connection.locator("summary")).toHaveText("Change connection");
+  await expect(page.getByRole("textbox", { name: "Project URL" })).toBeHidden();
+  await signIn(page);
+  await expect(page.locator("#connection-label")).toHaveText("Cloud connected");
+  await expect(connection).toHaveCount(0);
+});
