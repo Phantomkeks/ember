@@ -4,6 +4,8 @@ import {
   PLANS,
   PLATES,
   exerciseGuidance,
+  supersetInfo,
+  supersetLabel,
   HOLIDAY,
   newHolidayWorkout,
   localDate,
@@ -440,6 +442,50 @@ test("saved exercise names drop accidental spaces and line breaks", () => {
     exerciseGuidance({ name: "goblet   squat" }, "A"),
     exerciseGuidance({ name: "Goblet squat" }, "A"),
   );
+});
+
+test("plan supersets pair exercises and rest only after the pair", () => {
+  for (const plan of Object.values(PLANS)) {
+    const items = plan.exercises;
+    items.forEach((item, index) => {
+      if (!item.superset) return;
+      const partner = items.find((other) => other.name === item.superset);
+      assert.equal(partner.superset, item.name);
+      assert.equal(item.pairRest, partner.pairRest);
+      // Partners are adjacent; the first one is followed straight away.
+      const first = items[index + 1] === partner;
+      assert.ok(first || items[index - 1] === partner);
+      assert.equal(item.rest, first ? 15 : item.pairRest);
+      assert.match(item.note, /^Superset:/);
+    });
+  }
+  assert.equal(
+    PLANS.A.exercises.reduce((n, item) => n + item.sets, 0),
+    28,
+  );
+  assert.equal(
+    PLANS.B.exercises.reduce((n, item) => n + item.sets, 0),
+    27,
+  );
+});
+
+test("superset labels number pairs and disappear when a pair is split", () => {
+  const plan = PLANS.A.exercises;
+  const labels = plan.map((_, index) => {
+    const info = supersetInfo(plan, index, "A");
+    return info && supersetLabel(info);
+  });
+  assert.equal(labels[0], null);
+  assert.equal(labels[1], "SUPERSET 1 · 1 of 2");
+  assert.equal(labels[2], "SUPERSET 1 · 2 of 2");
+  assert.equal(labels.at(-1), "SUPERSET 5 · 2 of 2");
+  // Removing one exercise of a pair leaves its partner as a normal exercise.
+  const draft = newWorkout("A").exercises.filter(
+    (item) => item.name !== "Full push-up",
+  );
+  const row = draft.findIndex((item) => item.name === "Dumbbell bent-over row");
+  assert.equal(supersetInfo(draft, row, "A"), null);
+  assert.equal(supersetInfo(draft, row, null), null);
 });
 
 test("the holiday workout is a custom 16 kg kettlebell session with its own notes", () => {
