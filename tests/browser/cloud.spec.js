@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { newWorkout, prepareWorkout } from "../../src/data.js";
 
 const users = {
   "alice@example.com": {
@@ -41,6 +42,7 @@ async function mockSupabase(page) {
     fail: false,
     pauseWrite: null,
     writeStarted: null,
+    requests: [],
   };
   await page.route("https://ember-test.supabase.co/**", async (route) => {
     const request = route.request(),
@@ -95,12 +97,15 @@ async function mockSupabase(page) {
           { code: "PGRST205", message: "Missing workouts table" },
           404,
         );
+      backend.requests.push(request.method());
       if (request.method() === "POST") {
-        const row = request.postDataJSON();
-        if (row.user_id !== owner)
+        // Upserts send one row or, when batched, an array of rows.
+        const rows = [request.postDataJSON()].flat();
+        if (rows.some((row) => row.user_id !== owner))
           return respond({ code: "42501", message: "Owner mismatch" }, 403);
         // Rows are keyed per account, like the (user_id, id) primary key.
-        backend.rows.set(row.user_id + ":" + row.id, structuredClone(row));
+        for (const row of rows)
+          backend.rows.set(row.user_id + ":" + row.id, structuredClone(row));
         if (backend.pauseWrite) {
           const pause = backend.pauseWrite;
           backend.pauseWrite = null;
@@ -110,8 +115,12 @@ async function mockSupabase(page) {
         return route.fulfill({ status: 201, body: "", headers });
       }
       if (request.method() === "DELETE") {
-        const id = url.searchParams.get("id")?.replace("eq.", "");
-        backend.rows.delete(owner + ":" + id);
+        // Accepts id=eq.<id> and the batched id=in.(<id>,<id>).
+        const filter = url.searchParams.get("id") || "";
+        const ids = filter.startsWith("in.(")
+          ? filter.slice(4, -1).split(",")
+          : [filter.replace("eq.", "")];
+        for (const id of ids) backend.rows.delete(owner + ":" + id);
         return route.fulfill({ status: 204, headers });
       }
       return respond(
@@ -343,4 +352,35 @@ test("the connection form folds away once saved and disappears while signed in",
   await signIn(page);
   await expect(page.locator("#connection-label")).toHaveText("Cloud connected");
   await expect(connection).toHaveCount(0);
+});
+test("an imported backup syncs in one batched request", async ({ page }) => {
+  const backend = await mockSupabase(page);
+  await page.goto("/");
+  await configure(page);
+  await signIn(page);
+  await expect(page.locator("#connection-label")).toHaveText("Cloud connected");
+  const workouts = ["2024-01-01", "2024-01-03", "2024-01-05"].map(
+    (date, index) => {
+      const draft = { ...newWorkout(null), workout_date: date };
+      draft.name = `Imported ${index + 1}`;
+      draft.exercises[0].name = "Row";
+      Object.assign(draft.exercises[0].sets[0], { reps: 10, weight: 20 });
+      return prepareWorkout(draft);
+    },
+  );
+  backend.requests.length = 0;
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.locator("#import-file").setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({ format: "ember-workouts", version: 1, workouts }),
+    ),
+  });
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await expect.poll(() => backend.rows.size).toBe(3);
+  await expect(page.locator("#connection-label")).toHaveText("Cloud connected");
+  expect(backend.requests.filter((method) => method === "POST")).toHaveLength(
+    1,
+  );
 });

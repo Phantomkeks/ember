@@ -508,3 +508,40 @@ test("plan page keeps nutrition rules collapsed with the 10:1 rule one tap away"
     ),
   ).toBe(true);
 });
+
+test("adding and removing sets redraws only that exercise", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.getByRole("button", { name: /Start Workout A/ }).click();
+  const warmup = page.locator("details.session-card").first();
+  await warmup.locator(":scope > summary").click();
+  await expect(warmup).toHaveAttribute("open", "");
+  const card = page.locator('[data-exercise-card="1"]');
+  const rows = card.locator(".set-row");
+  const sets = await rows.count();
+  // A value typed elsewhere stays in its field rather than being re-rendered.
+  const otherReps = page.locator(
+    '[data-exercise="0"][data-set="0"][data-field="reps"]',
+  );
+  await otherReps.fill("11");
+  const addSet = card.getByRole("button", { name: "Add set" });
+  await addSet.scrollIntoViewIfNeeded();
+  const position = async () => (await addSet.boundingBox()).y;
+  const before = await position();
+
+  await addSet.click();
+  await expect(rows).toHaveCount(sets + 1);
+  await expect(card.getByRole("button", { name: "Add set" })).toBeFocused();
+  await expect(warmup).toHaveAttribute("open", "");
+  await expect(otherReps).toHaveValue("11");
+  // The page keeps its place: "Add set" stays under the finger for repeated taps.
+  expect(Math.abs((await position()) - before)).toBeLessThanOrEqual(1);
+
+  await card
+    .getByRole("button", { name: `Remove set ${sets + 1} from exercise 2` })
+    .click();
+  await expect(rows).toHaveCount(sets);
+  await expect(warmup).toHaveAttribute("open", "");
+  await expect(page.locator("#draft-set-count")).toHaveText("1 set logged");
+});

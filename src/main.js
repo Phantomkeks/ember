@@ -34,7 +34,12 @@ import {
 } from "./storage.js";
 import { confirmAction, toast } from "./ui.js";
 import { detailPage } from "./views/detail.js";
-import { editorPage, rirSelected, setCountText } from "./views/editor.js";
+import {
+  editorPage,
+  exerciseCard,
+  rirSelected,
+  setCountText,
+} from "./views/editor.js";
 import { historyPage, historyResults } from "./views/history.js";
 import { homePage } from "./views/home.js";
 import { planPage, planProgressBody } from "./views/plan.js";
@@ -174,6 +179,42 @@ async function beginWorkout(draft) {
 async function redrawDraft() {
   await flushDraft();
   render();
+}
+
+// Saves the draft and redraws one exercise card after a change that only affects it.
+// The rest of the editor stays in place, so scroll position, typed values elsewhere and
+// expanded sections are untouched, and only this exercise's history is analysed again.
+async function redrawCard(index) {
+  await flushDraft();
+  const card = app.querySelector(`[data-exercise-card="${index}"]`);
+  if (!card) return render();
+  const focused = card.contains(document.activeElement)
+    ? document.activeElement
+    : null;
+  const open = [...card.querySelectorAll("details")].map(
+    (element) => element.open,
+  );
+  card.outerHTML = exerciseCard(state.draft.exercises[index], index);
+  const next = app.querySelector(`[data-exercise-card="${index}"]`);
+  const details = next.querySelectorAll("details");
+  if (details.length === open.length)
+    details.forEach((element, position) => {
+      element.open = open[position];
+    });
+  fitName(next.querySelector(".exercise-name-input"));
+  const count = document.querySelector("#draft-set-count");
+  if (count) count.textContent = setCountText(state.draft);
+  // Focus returns to the same control, e.g. "Add set" for repeated taps. A removed
+  // "×" moves to the new last set, or falls back to "Add set".
+  if (focused) {
+    const { action, field } = focused.dataset;
+    const target =
+      (action && next.querySelector(`[data-action="${action}"]`)) ||
+      (field === "unilateral" &&
+        next.querySelector(`[data-field="${field}"]`)) ||
+      next.querySelector('[data-action="add-set"]');
+    target?.focus({ preventScroll: true });
+  }
 }
 
 // Adds workouts to a scope, then syncs them if that scope is still the current one.
@@ -427,13 +468,13 @@ const actions = {
       weight: item.sets.at(-1)?.weight ?? "",
     });
     item.plannedSets = item.sets.length;
-    await redrawDraft();
+    await redrawCard(Number(button.dataset.index));
   },
   async "remove-set"(button) {
     const item = draftExercise(button);
     item.sets.splice(Number(button.dataset.set), 1);
     item.plannedSets = item.sets.length;
-    await redrawDraft();
+    await redrawCard(Number(button.dataset.index));
   },
   async discard() {
     if (
@@ -729,7 +770,7 @@ app.addEventListener("change", async (event) => {
         item.sets.forEach((set) => {
           set.rightReps = "";
         });
-      await redrawDraft();
+      await redrawCard(Number(element.dataset.exercise));
     }
     if (element.id === "import-file" && element.files[0])
       await importBackup(element);

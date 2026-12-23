@@ -77,15 +77,19 @@ export async function purgeDeviceDeletions() {
   });
 }
 
-export async function acknowledge(row) {
+// Marks rows as synced in one transaction. A row edited again since it was read keeps
+// its newer revision and stays dirty.
+export async function acknowledge(rows) {
   return transaction("workouts", "readwrite", (store) => {
-    const request = store.get(row.key);
-    request.onsuccess = () => {
-      const current = request.result;
-      if (!current || current.revision !== row.revision) return;
-      if (current.deleted) store.delete(current.key);
-      else store.put({ ...current, dirty: false });
-    };
+    for (const row of rows) {
+      const request = store.get(row.key);
+      request.onsuccess = () => {
+        const current = request.result;
+        if (!current || current.revision !== row.revision) return;
+        if (current.deleted) store.delete(current.key);
+        else store.put({ ...current, dirty: false });
+      };
+    }
   });
 }
 

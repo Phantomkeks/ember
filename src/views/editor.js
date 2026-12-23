@@ -160,7 +160,7 @@ function exerciseNotes(item, index) {
   </details>`;
 }
 
-function exerciseCard(item, index) {
+export function exerciseCard(item, index) {
   const pair = supersetInfo(state.draft.exercises, index, state.draft.template);
   const superset = pair
     ? `<p class="superset-label">${escape(supersetLabel(pair))}</p>`

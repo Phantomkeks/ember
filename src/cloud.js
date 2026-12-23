@@ -56,37 +56,52 @@ export function accountScope(config, user) {
   return user ? `${config.url}:${user.id}` : "device";
 }
 
+// Rows per request: large enough that an import syncs in a few requests, small enough
+// to keep each request body and delete URL well within server limits.
+const BATCH_SIZE = 100;
+
+function* batches(items) {
+  for (let start = 0; start < items.length; start += BATCH_SIZE)
+    yield items.slice(start, start + BATCH_SIZE);
+}
+
+const remoteRow = (item, userId) => ({
+  id: item.id,
+  user_id: userId,
+  name: item.name,
+  workout_date: item.workout_date,
+  comment: item.comment,
+  template: item.template,
+  phase: item.phase,
+  exercises: item.exercises,
+  session: item.session || {},
+  created_at: item.created_at,
+  updated_at: item.updated_at,
+});
+
 export async function synchronize(client, scope, userId) {
   const pending = (await records(scope)).filter((row) => row.dirty);
-  for (const row of pending) {
-    let result;
-    if (row.deleted)
-      result = await client
-        .from("workouts")
-        .delete()
-        .eq("id", row.id)
-        .eq("user_id", userId);
-    else {
-      const item = row.payload;
-      result = await client.from("workouts").upsert(
-        {
-          id: item.id,
-          user_id: userId,
-          name: item.name,
-          workout_date: item.workout_date,
-          comment: item.comment,
-          template: item.template,
-          phase: item.phase,
-          exercises: item.exercises,
-          session: item.session || {},
-          created_at: item.created_at,
-          updated_at: item.updated_at,
-        },
-        { onConflict: "user_id,id" },
+  const deletions = pending.filter((row) => row.deleted);
+  const updates = pending.filter((row) => !row.deleted);
+  for (const batch of batches(deletions)) {
+    const { error } = await client
+      .from("workouts")
+      .delete()
+      .eq("user_id", userId)
+      .in(
+        "id",
+        batch.map((row) => row.id),
       );
-    }
-    if (result.error) throw result.error;
-    await acknowledge(row);
+    if (error) throw error;
+    await acknowledge(batch);
+  }
+  for (const batch of batches(updates)) {
+    const { error } = await client.from("workouts").upsert(
+      batch.map((row) => remoteRow(row.payload, userId)),
+      { onConflict: "user_id,id" },
+    );
+    if (error) throw error;
+    await acknowledge(batch);
   }
   const payloads = [];
   for (let offset = 0; ; offset += 1000) {
