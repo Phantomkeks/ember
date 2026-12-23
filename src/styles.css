@@ -704,26 +704,38 @@ input[type='number'] {
     -moz-appearance: textfield;
 }
 
-/* Keep native date controls within their field, including on iOS. iOS Safari puts the
-   date at the top of a taller field, so the height is fixed and the date is centred with
-   line-height on both the field and its value (50px field minus the 1px borders). */
+/* Keep native date controls within their field, including on iOS. */
 input[type='date'] {
     display: block;
     max-width: 100%;
-    height: 50px;
-    padding-top: 0;
-    padding-bottom: 0;
-    line-height: 48px;
+    min-height: 50px;
     -webkit-appearance: none;
     appearance: none;
 }
 
 input[type='date']::-webkit-date-and-time-value {
     min-width: 0;
-    margin: 0;
-    height: 48px;
-    line-height: 48px;
-    text-align: center;
+    text-align: left;
+}
+
+/* iOS Safari only (-webkit-touch-callout exists nowhere else): it draws the date as a
+   block at the top of the field and ignores the padding around it. A fixed height with
+   flex centring puts it in the middle; line-height doesn't, because iOS aligns the date
+   on its text baseline and it ends up at the bottom. */
+@supports (-webkit-touch-callout: none) {
+    input[type='date'] {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 50px;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    input[type='date']::-webkit-date-and-time-value {
+        margin: 0;
+        text-align: center;
+    }
 }
 
 input::-webkit-inner-spin-button, input::-webkit-outer-spin-button {
