@@ -476,7 +476,7 @@ test("the first superset exercise offers a switch, the second a rest", async ({
     "Start switch to Dumbbell bent-over row",
   );
   await expect(second.locator(".superset-label")).toHaveText(
-    "SUPERSET 1 · 2/2 · then rest 1:30",
+    "SUPERSET 1 · 2 of 2",
   );
   await expect(second.locator(".exercise-rest")).toHaveText("Rest 1:30");
 });

@@ -476,9 +476,9 @@ test("superset labels number pairs and disappear when a pair is split", () => {
     return info && supersetLabel(info);
   });
   assert.equal(labels[0], null);
-  assert.equal(labels[1], "SUPERSET 1 · 1/2 · then Dumbbell bent-over row");
-  assert.equal(labels[2], "SUPERSET 1 · 2/2 · then rest 1:30");
-  assert.match(labels.at(-1), /^SUPERSET 5 · 2\/2/);
+  assert.equal(labels[1], "SUPERSET 1 · 1 of 2");
+  assert.equal(labels[2], "SUPERSET 1 · 2 of 2");
+  assert.equal(labels.at(-1), "SUPERSET 5 · 2 of 2");
   // Removing one exercise of a pair leaves its partner as a normal exercise.
   const draft = newWorkout("A").exercises.filter(
     (item) => item.name !== "Full push-up",

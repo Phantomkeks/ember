@@ -1,5 +1,4 @@
 import { exerciseNameKey, exerciseTechnique } from "./exercise-guidance.js";
-import { formatRest } from "./rest-timer.js";
 
 export const WORKOUT_LIMITS = Object.freeze({ exercises: 100, sets: 100 });
 
@@ -363,17 +362,10 @@ export function supersetInfo(exercises, index, template) {
   };
 }
 
+// Short on purpose: the orange line shows the pairing and the rest button shows what
+// comes next, so the label only says which pair and which half.
 export function supersetLabel(info) {
-  return (
-    "SUPERSET " +
-    info.group +
-    " · " +
-    info.position +
-    "/2 · " +
-    (info.position === 1
-      ? "then " + info.partner
-      : "then rest " + formatRest(info.rest))
-  );
+  return "SUPERSET " + info.group + " · " + info.position + " of 2";
 }
 
 // Travel option for a week with only the 16 kg kettlebell. It is saved as a custom
