@@ -246,7 +246,7 @@ test("plan exercises show a collapsed progress chart once two sessions exist", a
   ).toHaveCount(1);
   await expect(
     progress.getByRole("img", {
-      name: /: 36 to 36 total reps over 2 sessions/,
+      name: /: 12 · 12 · 12 to 12 · 12 · 12 reps per set over 2 sessions/,
     }),
   ).toHaveCount(1);
   // Both sessions hit 12 reps on every set with reps in reserve: the next point is the increase.

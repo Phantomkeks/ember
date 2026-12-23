@@ -26,7 +26,7 @@ const kg = (value) => (value > 0 ? num(value) + " kg" : "Bodyweight");
 const day = (date) => Date.parse(date + "T12:00:00Z") / DAY;
 
 // Sessions sit at their real dates, so a break shows as a gap.
-function timeAxis(series, next) {
+function timeAxis(series, next, maxWidth = 24) {
   const days = series.map((point) => day(point.date));
   const span = Math.max(1, days.at(-1) - days[0]);
   const spacing = Math.min(
@@ -34,7 +34,10 @@ function timeAxis(series, next) {
     span,
   );
   const plot = PLOT_END - LEFT;
-  const width = Math.max(3, Math.min(24, (spacing / span) * plot * 0.7 || 24));
+  const width = Math.max(
+    3,
+    Math.min(maxWidth, (spacing / span) * plot * 0.7 || maxWidth),
+  );
   const pad = width / 2 + 4;
   const xs = days.map(
     (value) => LEFT + pad + ((value - days[0]) / span) * (plot - pad * 2),
@@ -43,20 +46,57 @@ function timeAxis(series, next) {
   return { xs, width, nextX, end: next ? nextX : xs.at(-1) };
 }
 
-function scale(values, top, bottom, { zero = false } = {}) {
-  let min = zero ? 0 : Math.min(...values);
-  let max = Math.max(...values);
-  if (min === max) {
-    const pad = Math.max(1, Math.abs(max) * 0.1);
-    min = zero ? 0 : min - pad;
-    max += pad;
+// Round axis steps (1, 2, 2.5 or 5 times a power of ten) so ticks read 0 · 10 · 20 or
+// 12.5 · 15 · 17.5 instead of the raw data extremes.
+function niceStep(range, intervals, minStep, factors) {
+  const raw = Math.max(range / intervals, minStep);
+  const power = 10 ** Math.floor(Math.log10(raw));
+  return (
+    [...factors, 10]
+      .map((factor) => factor * power)
+      .find((step) => step >= raw - 1e-9) * 1
+  );
+}
+
+// Dumbbell loads move in 2.5 kg steps, so weight axes use 2.5, 5, 10… and never the "2" step.
+function scale(
+  values,
+  top,
+  bottom,
+  { zero = false, minStep = 1, intervals = 4, factors = [1, 2, 2.5, 5] } = {},
+) {
+  const low = zero ? 0 : Math.min(...values);
+  const high = Math.max(...values);
+  let step = niceStep(
+    high - low || Math.max(minStep * intervals, Math.abs(high) * 0.3),
+    intervals,
+    minStep,
+    factors,
+  );
+  let min, max;
+  for (;;) {
+    min = Math.floor(low / step + 1e-9) * step;
+    max = Math.ceil(high / step - 1e-9) * step;
+    if (max === min) {
+      // A flat line: give it one step of room above (and below unless it starts at 0).
+      max += step;
+      if (!zero && min > 0) min -= step;
+    }
+    if ((max - min) / step <= intervals) break;
+    step = niceStep(step * 1.01, 1, minStep, factors);
   }
+  const ticks = [];
+  for (let value = min; value <= max + 1e-9; value += step)
+    ticks.push(Number(value.toFixed(2)));
   return {
     min,
     max,
+    ticks,
     y: (value) => bottom - ((value - min) / (max - min)) * (bottom - top),
   };
 }
+
+const gridLines = (s) => s.ticks.map((tick) => grid(s.y(tick), tick)).join("");
 
 const grid = (y, label) =>
   `<line class="chart-grid" x1="${LEFT}" x2="${W - RIGHT}" y1="${y}" y2="${y}"/>` +
@@ -133,7 +173,12 @@ function legend(series, options) {
     );
   if (options.next)
     items.push(
-      '<span><svg viewBox="0 0 12 12" aria-hidden="true"><circle class="chart-next" cx="6" cy="6" r="4"/></svg>' +
+      '<span><svg viewBox="0 0 12 12" aria-hidden="true">' +
+        // The legend key mirrors the mark: faint bars in the sets chart, a hollow dot on the line.
+        (options.nextSwatch === "bar"
+          ? '<rect class="chart-next-set" x="2" y="2" width="8" height="8" rx="1.5"/>'
+          : '<circle class="chart-next" cx="6" cy="6" r="4"/>') +
+        "</svg>" +
         esc("Next: " + options.next.title) +
         "</span>",
     );
@@ -156,71 +201,81 @@ function frame(kind, label, height, body, series, options) {
   return `<figure class="progress-chart"><figcaption class="micro-label">${esc(kind)}</figcaption><svg viewBox="0 0 ${W} ${height}" role="img" aria-label="${esc(label)}">${body}</svg>${legend(series, options)}</figure>`;
 }
 
-// One block per set, 2px surface gap between them; only the top block is rounded.
-function setColumn(point, x, s, base, width) {
-  let floor = base;
-  let total = 0;
-  return point.sets
+// One thin bar per set, side by side, so 12 · 12 · 8 and 11 · 11 · 10 look different.
+function setBars(sets, x, s, base, width, className = "chart-bar") {
+  const count = Math.max(1, sets.length);
+  const gap = width / count >= 4 ? 2 : 1;
+  const bar = Math.max(1, (width - gap * (count - 1)) / count);
+  const left = x - width / 2;
+  return sets
     .map((reps, index) => {
-      total += reps;
-      const top = s.y(total);
-      const bottom = index ? floor - 2 : floor;
-      floor = top;
-      if (bottom - top < 1) return "";
-      const last = index === point.sets.length - 1;
-      const r = last ? Math.min(4, (bottom - top) / 2, width / 2) : 0;
-      const l = x - width / 2,
-        rr = x + width / 2;
-      return `<path class="chart-bar" d="M${l},${bottom}V${top + r}Q${l},${top} ${l + r},${top}H${rr - r}Q${rr},${top} ${rr},${top + r}V${bottom}Z"/>`;
+      const top = s.y(reps);
+      if (base - top < 0.5) return "";
+      const l = left + index * (bar + gap),
+        r = l + bar,
+        round = Math.min(2, bar / 2, (base - top) / 2);
+      return `<path class="${className}" d="M${l},${base}V${top + round}Q${l},${top} ${l + round},${top}H${r - round}Q${r},${top} ${r},${top + round}V${base}Z"/>`;
     })
     .join("");
 }
 
-function repsPanel(series, options, axis, top, bottom) {
+// Target lines for a single set: the bottom and top of the rep range.
+function setTargetLines(options, y) {
+  const { bounds } = options;
+  if (!bounds) return "";
+  return [bounds.lower, bounds.upper]
+    .map((value, index) => {
+      const at = y(value);
+      return (
+        `<line class="chart-target" x1="${LEFT}" x2="${W - RIGHT}" y1="${at}" y2="${at}"/>` +
+        `<text class="chart-tick" x="${W - RIGHT + 6}" y="${at + 3}">${index ? "max" : "min"} ${value}</text>`
+      );
+    })
+    .join("");
+}
+
+// Reps per set: every set of every session as its own bar, against the rep range.
+export function setsChart(series, options) {
+  const next = options.next;
+  const axis = timeAxis(series, next, 28);
+  const top = 24,
+    bottom = 96;
   const s = scale(
     [
-      ...series.map((point) => point.reps),
-      ...rangeCeiling(options),
-      options.next?.reps || 0,
+      ...series.flatMap((point) => point.sets),
+      ...(options.bounds ? [options.bounds.upper] : []),
+      ...(next ? next.sets : []),
     ],
     top,
     bottom,
-    { zero: true },
+    { zero: true, intervals: 3 },
   );
-  const next = options.next;
-  const nextWidth = Math.min(axis.width, 16);
-  return (
-    grid(bottom, 0) +
-    targetLines(options, s.y) +
+  const nextWidth = Math.min(axis.width, NEXT - 6);
+  const first = series[0],
+    last = series.at(-1);
+  const body =
+    `<text class="chart-axis-title" x="0" y="8">reps</text>` +
+    gridLines(s) +
+    setTargetLines(options, s.y) +
     series
       .map((point, index) =>
-        setColumn(point, axis.xs[index], s, bottom, axis.width),
+        setBars(point.sets, axis.xs[index], s, bottom, axis.width),
       )
       .join("") +
     (next
-      ? `<rect class="chart-next-bar" x="${axis.nextX - nextWidth / 2}" y="${s.y(next.reps)}" width="${nextWidth}" height="${bottom - s.y(next.reps)}" rx="3"/>`
+      ? setBars(next.sets, axis.nextX, s, bottom, nextWidth, "chart-next-set")
       : "") +
-    topMarks(series, axis, bottom + 9)
-  );
-}
-
-// Stacked: reps per session, one block per set, against the target range.
-export function stackedChart(series, options) {
-  const axis = timeAxis(series, options.next);
-  const bottom = 96;
-  const body =
-    `<text class="chart-axis-title" x="0" y="8">reps</text>` +
-    repsPanel(series, options, axis, 24, bottom) +
+    topMarks(series, axis, bottom + 9) +
     nextDivider(options, 12, bottom) +
     xLabels(series, axis, options, bottom + 28);
   return frame(
     "Reps per set",
-    // This chart shows no weight, so its description doesn't either.
-    summary(series, { ...options, loaded: false }),
+    `${options.name}: ${first.sets.join(" · ")} to ${last.sets.join(" · ")} reps per set over ${series.length} sessions` +
+      (next ? ". Next: " + next.title : ""),
     bottom + 32,
     body,
     series,
-    options,
+    { ...options, nextSwatch: "bar" },
   );
 }
 
@@ -240,6 +295,9 @@ export function lineChart(series, options) {
     ],
     top,
     bottom,
+    options.loaded
+      ? { minStep: 2.5, intervals: 3, factors: [1, 2.5, 5] }
+      : { intervals: 3 },
   );
   const points = series.map((point, index) => [
     axis.xs[index],
@@ -253,8 +311,7 @@ export function lineChart(series, options) {
   const endY = next ? s.y(value(next)) : points.at(-1)[1];
   const body =
     `<text class="chart-axis-title" x="0" y="8">${options.loaded ? "kg" : "reps"}</text>` +
-    grid(s.y(s.max), num(s.max)) +
-    grid(s.y(s.min), num(s.min)) +
+    gridLines(s) +
     (options.loaded ? "" : targetLines(options, s.y)) +
     `<path class="chart-area" d="${area}"/>` +
     (next

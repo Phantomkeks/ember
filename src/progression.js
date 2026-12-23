@@ -529,19 +529,28 @@ export function progressSeries(workouts, target, template) {
 function nextPoint(advice, latest) {
   const { bounds, planned, status, targetWeight, title } = advice;
   if (!latest || !bounds || !(planned > 0)) return null;
-  const top = bounds.upper * planned;
+  const point = (weight, sets) => ({
+    weight,
+    sets,
+    reps: sets.reduce((sum, value) => sum + value, 0),
+    title,
+  });
+  const even = (reps) => Array.from({ length: planned }, () => reps);
   if (
     targetWeight !== null &&
     ["increase", "consider", "reduce", "stalled"].includes(status)
   )
-    return { weight: targetWeight, reps: bounds.lower * planned, title };
-  if (status === "build" || status === "rebuilding")
-    return {
-      weight: latest.weight,
-      reps: Math.min(top, latest.reps + 1),
-      title,
-    };
-  if (status === "repeat") return { weight: latest.weight, reps: top, title };
+    return point(targetWeight, even(bounds.lower));
+  if (status === "build" || status === "rebuilding") {
+    // One more rep in total, on the set that is furthest behind.
+    const sets = Array.from({ length: planned }, (_, index) =>
+      Math.min(bounds.upper, latest.sets[index] ?? bounds.lower),
+    );
+    const weakest = sets.lastIndexOf(Math.min(...sets));
+    if (sets[weakest] < bounds.upper) sets[weakest] += 1;
+    return point(latest.weight, sets);
+  }
+  if (status === "repeat") return point(latest.weight, even(bounds.upper));
   return null;
 }
 

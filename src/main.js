@@ -6,7 +6,7 @@ import {
   progressionTarget,
   startingWeights,
 } from "./progression.js";
-import { lineChart, stackedChart } from "./progress-chart.js";
+import { lineChart, setsChart } from "./progress-chart.js";
 import { RestTimer, restTimerMarkup, formatRest } from "./rest-timer.js";
 import { routineSection, planNotes } from "./session.js";
 import { exerciseIllustration } from "./exercise-illustrations.js";
@@ -387,7 +387,7 @@ function progressionPage() {
 function progressCharts(name, progress) {
   return (
     '<div class="progress-charts">' +
-    [stackedChart, lineChart]
+    [setsChart, lineChart]
       .map((chart) => chart(progress.series, { ...progress, name, dateText }))
       .join("") +
     "</div>"

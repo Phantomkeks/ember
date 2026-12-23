@@ -2470,3 +2470,8 @@ dialog p {
     flex-shrink: 0;
 }
 
+
+/* Suggested next sets: a faint fill instead of a dashed outline, which gets noisy on thin bars. */
+.progress-chart .chart-next-set {
+    fill: rgb(255 122 50 / .3);
+}
