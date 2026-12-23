@@ -216,3 +216,84 @@ test("report explains the next workout and clears an increase prompt after heavi
     card.getByRole("heading", { name: "Increase to 19.9 kg", exact: true }),
   ).toBeVisible();
 });
+
+test("plan exercises show a collapsed progress chart once two sessions exist", async ({
+  page,
+}) => {
+  await seed(page, [record(6)]);
+  await openReport(page);
+  await expect(page.locator(".progress-chart")).toHaveCount(0);
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
+  const exercise = page
+    .locator(".plan-exercise")
+    .filter({ has: page.locator("summary strong", { hasText: source.name }) })
+    .first();
+  await exercise.locator(":scope > summary").click();
+  const progress = exercise.locator(".plan-progress");
+  await expect(progress.locator(".progress-chart")).toBeHidden();
+  await progress.locator("summary").click();
+  await expect(progress).toContainText("Log one more session to see a chart.");
+
+  await seed(page, [record(3)]);
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
+  await exercise.locator(":scope > summary").click();
+  await progress.locator("summary").click();
+  await expect(progress.locator("summary")).toContainText("2 sessions");
+  await expect(
+    progress.getByRole("img", {
+      name: /14\.9 kg to 14\.9 kg, 36 to 36 total reps over 2 sessions/,
+    }),
+  ).toHaveCount(1);
+  await expect(
+    progress.getByRole("img", {
+      name: /: 12 · 12 · 12 to 12 · 12 · 12 reps per set over 2 sessions/,
+    }),
+  ).toHaveCount(1);
+  // Both sessions hit 12 reps on every set with reps in reserve: the next point is the increase.
+  await expect(progress.locator(".chart-check")).toHaveCount(2 * 2 + 2);
+  await expect(progress.locator(".chart-legend").first()).toContainText(
+    "Next: Increase to 17.4 kg",
+  );
+  await expect(
+    progress.getByRole("group", { name: "Sessions shown" }),
+  ).toHaveCount(0);
+  // A planned exercise without history explains how to get a chart.
+  const empty = page.locator(".plan-exercise").filter({
+    has: page.locator("summary strong", { hasText: "Reverse crunch" }),
+  });
+  await empty.locator(":scope > summary").click();
+  await empty.locator(".plan-progress summary").click();
+  await expect(empty.locator(".plan-progress")).toContainText(
+    "Log 2 sessions to see a chart.",
+  );
+});
+
+test("long histories can switch between the last 12 sessions and all of them", async ({
+  page,
+}) => {
+  await seed(
+    page,
+    Array.from({ length: 14 }, (_, index) => record(40 - index * 2)),
+  );
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
+  const exercise = page
+    .locator(".plan-exercise")
+    .filter({ has: page.locator("summary strong", { hasText: source.name }) })
+    .first();
+  await exercise.locator(":scope > summary").click();
+  const progress = exercise.locator(".plan-progress");
+  await progress.locator("summary").click();
+  await expect(progress.locator("summary")).toContainText("14 sessions");
+  await expect(
+    progress.getByRole("img", { name: /over 12 sessions/ }),
+  ).toHaveCount(2);
+  await progress.getByRole("button", { name: "All", exact: true }).click();
+  await expect(progress).toHaveAttribute("open", "");
+  await expect(exercise).toHaveAttribute("open", "");
+  await expect(
+    progress.getByRole("img", { name: /over 14 sessions/ }),
+  ).toHaveCount(2);
+  await expect(
+    progress.getByRole("button", { name: "All", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
