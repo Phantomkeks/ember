@@ -2271,3 +2271,143 @@ dialog p {
     font-size: 12px;
     color: var(--muted);
 }
+
+/* Progress charts on the Progression cards (two previews while we pick one). */
+.progress-charts {
+    display: grid;
+    gap: 14px;
+    margin-top: 12px;
+}
+
+.progress-chart {
+    margin: 0;
+}
+
+.progress-chart figcaption {
+    margin-bottom: 4px;
+}
+
+.progress-chart svg {
+    display: block;
+    width: 100%;
+    /* SVG text scales with the chart; cap the width so labels stay label-sized. */
+    max-width: 400px;
+    height: auto;
+    overflow: visible;
+}
+
+.progress-chart .chart-grid {
+    stroke: var(--border);
+    stroke-width: 1;
+}
+
+.progress-chart .chart-target {
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 4;
+    opacity: .7;
+}
+
+.progress-chart .chart-tick,
+.progress-chart .chart-axis-title {
+    fill: var(--muted);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-chart .chart-value {
+    fill: #f3f1e9;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.progress-chart .chart-line {
+    fill: none;
+    stroke: var(--orange);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.progress-chart .chart-area {
+    fill: var(--orange);
+    opacity: .1;
+}
+
+.progress-chart .chart-dot,
+.progress-chart .chart-bar {
+    fill: var(--orange);
+}
+
+.progress-chart .chart-hit {
+    fill: transparent;
+    cursor: pointer;
+    outline: none;
+}
+
+.progress-chart .chart-hit:hover,
+.progress-chart .chart-hit:focus-visible {
+    fill: rgb(255 255 255 / .05);
+}
+
+.plan-progress {
+    margin: 4px 0 16px;
+}
+
+/* Styled as a button so it doesn't disappear into the exercise notes above it. */
+.plan-progress > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgb(255 255 255 / .03);
+    color: #f3f1e9;
+    font-size: 13px;
+    font-weight: 550;
+    cursor: pointer;
+    list-style: none;
+}
+
+.plan-progress > summary::-webkit-details-marker {
+    display: none;
+}
+
+.plan-progress > summary:hover,
+.plan-progress > summary:focus-visible {
+    border-color: var(--orange);
+}
+
+.plan-progress > summary > .icon {
+    width: 18px;
+    height: 18px;
+    color: var(--orange);
+}
+
+.plan-progress-count {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.plan-progress > summary > .plan-progress-chevron {
+    color: var(--muted);
+    width: 16px;
+    height: 16px;
+    transition: transform .15s;
+}
+
+.plan-progress[open] > summary {
+    margin-bottom: 12px;
+}
+
+.plan-progress[open] > summary > .plan-progress-chevron {
+    transform: rotate(90deg);
+}
+
+.plan-progress .progress-charts {
+    margin: 0 0 8px;
+}

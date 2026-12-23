@@ -1,10 +1,12 @@
 import {
   analyzeProgression,
+  exerciseProgress,
   exerciseHistory,
   progressionReport,
   progressionTarget,
   startingWeights,
 } from "./progression.js";
+import { lineChart, stackedChart } from "./progress-chart.js";
 import { RestTimer, restTimerMarkup, formatRest } from "./rest-timer.js";
 import { routineSection, planNotes } from "./session.js";
 import { exerciseIllustration } from "./exercise-illustrations.js";
@@ -383,6 +385,39 @@ function progressionPage() {
 
 // One compact card per exercise: status and latest result up front, the full
 // advice and history one tap away.
+function progressCharts(name, progress) {
+  return (
+    '<div class="progress-charts">' +
+    [stackedChart, lineChart]
+      .map((chart) => chart(progress.series, { ...progress, name, dateText }))
+      .join("") +
+    "</div>"
+  );
+}
+
+// Collapsed by default so the Plan page reads the same until you ask for the chart.
+function planProgress(item, template) {
+  const progress = exerciseProgress(state.workouts, item, template);
+  const count = progress.series.length;
+  return (
+    '<details class="plan-progress"><summary>' +
+    icon("progression") +
+    '<span class="plan-progress-title">Progress chart</span><span class="plan-progress-count">' +
+    (count ? plural(count, "session") : "No sessions yet") +
+    "</span>" +
+    icon("chevron", "plan-progress-chevron") +
+    "</summary>" +
+    (count >= 2
+      ? progressCharts(item.name, progress)
+      : '<p class="helper">' +
+        (count
+          ? "Log one more session to see a chart."
+          : "Log 2 sessions to see a chart.") +
+        "</p>") +
+    "</details>"
+  );
+}
+
 function progressionCard(entry) {
   const advice = entry.analysis;
   const resistance = (exercise) => {
@@ -450,7 +485,8 @@ function progressionCard(entry) {
       : "") +
     '</p></div><h3 class="progression-status">' +
     escape(advice.title) +
-    '</h3><details class="progression-more"><summary>Details</summary><div class="progression-advice"><p>' +
+    "</h3>" +
+    '<details class="progression-more"><summary>Details</summary><div class="progression-advice"><p>' +
     escape(advice.message) +
     "</p>" +
     (advice.steps.length
@@ -518,7 +554,7 @@ function detailPage() {
 }
 
 function planPage() {
-  return `<section class="page-intro compact"><h1>A plan to<br>grow with<span class="orange">.</span></h1></section><section class="panel schedule-panel"><div><h2>Three days. Keep alternating.</h2><p>Train Monday, Wednesday and Friday, with at least one rest day between strength sessions.</p></div><div class="schedule"><span></span><span>MON</span><span>WED</span><span>FRI</span><span>Week 1</span><strong>A</strong><strong>B</strong><strong>A</strong><span>Week 2</span><strong>B</strong><strong>A</strong><strong>B</strong></div></section><div class="plan-grid">${["A", "B"].map((key) => `<section class="panel plan-card"><div class="plan-card-heading"><span class="workout-letter ${key === "B" ? "letter-b" : ""}">${key}</span><div><h2>Workout ${key}</h2><p>${PLANS[key].subtitle}</p></div></div><div class="plan-table-header"><span>EXERCISE</span><span>SETS</span></div>${PLANS[key].exercises.map((item) => `<details class="plan-exercise"><summary><span><strong>${escape(item.name)}</strong><small>${escape(item.range)} reps · ${item.equipment === "band" ? "Band resistance" : item.weight === 0 ? "Bodyweight" : `${item.weight} kg`}</small></span><span class="plan-set-count">${item.sets}</span></summary>${exerciseIllustration(item.name, key)}<p>${escape(item.note)}</p><p class="helper">Suggested rest: ${formatRest(item.rest)}${item.unilateral ? " after both sides" : ""}.</p></details>`).join("")}</section>`).join("")}</div><div class="plan-reference">${routineSection("warmup", null)}${routineSection("cardio", null)}${routineSection("cooldown", null)}<details class="panel reference-card"><summary>Reference</summary><div><h3>Effort, rest & progression</h3><p>Keep most working sets at 1–3 reps in reserve (RIR); start new movements near 3 RIR. Use controlled technique and take enough rest to maintain performance.</p><p>When every set reaches the top of its rep range with at least 1 RIR on the last set, repeat that result at the next appearance. Then increase by the smallest balanced increment and rebuild from the lower end.</p><p>The smallest balanced increase with your plates is 2.5 kg per dumbbell. Lateral raises, rear-delt flies, curls and triceps extensions use 1.25 kg steps instead: one extra 1.25 kg plate on one end. Progress reps first if a jump is too large. Arm and shoulder exercises can extend toward 20–25 controlled reps.</p><p>Use the same load and reps on both sides for unilateral exercises. Tap the reps left on your last set under each exercise.</p><h3>Dumbbell plate guide</h3><p>Each unloaded dumbbell is 2.4 kg including its collars. Loads are per dumbbell. Match the plates on both ends and, for a pair, all four ends.</p><div class="plate-table"><div><strong>Per dumbbell</strong><strong>Plates on each end (kg)</strong></div>${PLATES.map(([weight, plates]) => `<div><span>${weight} kg</span><span>${plates}</span></div>`).join("")}</div><p>Small steps for isolation lifts: one end carries an extra 1.25 kg plate. Put it on the same end of both dumbbells.</p><div class="plate-table"><div><strong>Per dumbbell</strong><strong>Plates: heavier end | other end (kg)</strong></div>${SMALL_STEPS.map(([weight, plates]) => `<div><span>${weight} kg</span><span>${plates}</span></div>`).join("")}</div><p class="helper">Inventory: 4 × 1.25 kg, 4 × 2.5 kg, 8 × 5 kg.</p></div></details></div>`;
+  return `<section class="page-intro compact"><h1>A plan to<br>grow with<span class="orange">.</span></h1></section><section class="panel schedule-panel"><div><h2>Three days. Keep alternating.</h2><p>Train Monday, Wednesday and Friday, with at least one rest day between strength sessions.</p></div><div class="schedule"><span></span><span>MON</span><span>WED</span><span>FRI</span><span>Week 1</span><strong>A</strong><strong>B</strong><strong>A</strong><span>Week 2</span><strong>B</strong><strong>A</strong><strong>B</strong></div></section><div class="plan-grid">${["A", "B"].map((key) => `<section class="panel plan-card"><div class="plan-card-heading"><span class="workout-letter ${key === "B" ? "letter-b" : ""}">${key}</span><div><h2>Workout ${key}</h2><p>${PLANS[key].subtitle}</p></div></div><div class="plan-table-header"><span>EXERCISE</span><span>SETS</span></div>${PLANS[key].exercises.map((item) => `<details class="plan-exercise"><summary><span><strong>${escape(item.name)}</strong><small>${escape(item.range)} reps · ${item.equipment === "band" ? "Band resistance" : item.weight === 0 ? "Bodyweight" : `${item.weight} kg`}</small></span><span class="plan-set-count">${item.sets}</span></summary>${exerciseIllustration(item.name, key)}<p>${escape(item.note)}</p><p class="helper">Suggested rest: ${formatRest(item.rest)}${item.unilateral ? " after both sides" : ""}.</p>${planProgress(item, key)}</details>`).join("")}</section>`).join("")}</div><div class="plan-reference">${routineSection("warmup", null)}${routineSection("cardio", null)}${routineSection("cooldown", null)}<details class="panel reference-card"><summary>Reference</summary><div><h3>Effort, rest & progression</h3><p>Keep most working sets at 1–3 reps in reserve (RIR); start new movements near 3 RIR. Use controlled technique and take enough rest to maintain performance.</p><p>When every set reaches the top of its rep range with at least 1 RIR on the last set, repeat that result at the next appearance. Then increase by the smallest balanced increment and rebuild from the lower end.</p><p>The smallest balanced increase with your plates is 2.5 kg per dumbbell. Lateral raises, rear-delt flies, curls and triceps extensions use 1.25 kg steps instead: one extra 1.25 kg plate on one end. Progress reps first if a jump is too large. Arm and shoulder exercises can extend toward 20–25 controlled reps.</p><p>Use the same load and reps on both sides for unilateral exercises. Tap the reps left on your last set under each exercise.</p><h3>Dumbbell plate guide</h3><p>Each unloaded dumbbell is 2.4 kg including its collars. Loads are per dumbbell. Match the plates on both ends and, for a pair, all four ends.</p><div class="plate-table"><div><strong>Per dumbbell</strong><strong>Plates on each end (kg)</strong></div>${PLATES.map(([weight, plates]) => `<div><span>${weight} kg</span><span>${plates}</span></div>`).join("")}</div><p>Small steps for isolation lifts: one end carries an extra 1.25 kg plate. Put it on the same end of both dumbbells.</p><div class="plate-table"><div><strong>Per dumbbell</strong><strong>Plates: heavier end | other end (kg)</strong></div>${SMALL_STEPS.map(([weight, plates]) => `<div><span>${weight} kg</span><span>${plates}</span></div>`).join("")}</div><p class="helper">Inventory: 4 × 1.25 kg, 4 × 2.5 kg, 8 × 5 kg.</p></div></details></div>`;
 }
 
 function settingsPage() {

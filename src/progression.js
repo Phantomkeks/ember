@@ -485,6 +485,58 @@ export function startingWeights(workouts, item, template) {
   });
 }
 
+// One point per saved session, oldest first, for the Plan page progress chart. Weight is
+// the heaviest working set; reps are the total across working sets (the weaker side when
+// unilateral, so a chart never overstates the left/right pair).
+export function progressSeries(workouts, target, template, limit = 12) {
+  const planned = Number(
+    target.plannedSets || (typeof target.sets === "number" ? target.sets : 0),
+  );
+  return exerciseHistory(workouts, target, template)
+    .map(({ workout, exercise }) => {
+      const sets = workingSets(exercise, planned).filter((set) =>
+        filled(set.reps),
+      );
+      const weights = sets.map((set) =>
+        filled(set.weight) ? Number(set.weight) : 0,
+      );
+      const reps = sets.reduce(
+        (sum, set) =>
+          sum +
+          (exercise.unilateral && filled(set.rightReps)
+            ? Math.min(Number(set.reps), Number(set.rightReps))
+            : Number(set.reps)),
+        0,
+      );
+      return sets.length
+        ? {
+            id: workout.id,
+            date: workout.workout_date,
+            weight: Math.max(...weights),
+            reps,
+          }
+        : null;
+    })
+    .filter(Boolean)
+    .slice(0, limit)
+    .reverse();
+}
+
+// Everything a progress chart needs for one planned exercise.
+export function exerciseProgress(workouts, item, template) {
+  const target = progressionTarget(item, template);
+  const series = progressSeries(workouts, target, template);
+  return {
+    series,
+    // Bands and bodyweight have no meaningful kg line, so their charts show reps only.
+    loaded: !isBand(target) && series.some((point) => point.weight > 0),
+    bounds: repBounds(target.range),
+    planned: Number(
+      target.plannedSets || (typeof target.sets === "number" ? target.sets : 0),
+    ),
+  };
+}
+
 export function progressionReport(workouts) {
   const entries = new Map();
   for (const workout of sortedWorkouts(workouts)) {

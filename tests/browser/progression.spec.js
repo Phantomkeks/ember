@@ -216,3 +216,41 @@ test("report explains the next workout and clears an increase prompt after heavi
     card.getByRole("heading", { name: "Increase to 19.9 kg", exact: true }),
   ).toBeVisible();
 });
+
+test("plan exercises show a collapsed progress chart once two sessions exist", async ({
+  page,
+}) => {
+  await seed(page, [record(6)]);
+  await openReport(page);
+  await expect(page.locator(".progress-chart")).toHaveCount(0);
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
+  const exercise = page
+    .locator(".plan-exercise")
+    .filter({ has: page.locator("summary strong", { hasText: source.name }) })
+    .first();
+  await exercise.locator(":scope > summary").click();
+  const progress = exercise.locator(".plan-progress");
+  await expect(progress.locator(".progress-chart")).toBeHidden();
+  await progress.locator("summary").click();
+  await expect(progress).toContainText("Log one more session to see a chart.");
+
+  await seed(page, [record(3)]);
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
+  await exercise.locator(":scope > summary").click();
+  await progress.locator("summary").click();
+  await expect(progress.locator("summary")).toContainText("2 sessions");
+  await expect(
+    progress.getByRole("img", {
+      name: /14\.9 kg to 14\.9 kg, 36 to 36 total reps over 2 sessions/,
+    }),
+  ).toHaveCount(2);
+  // A planned exercise without history explains how to get a chart.
+  const empty = page.locator(".plan-exercise").filter({
+    has: page.locator("summary strong", { hasText: "Reverse crunch" }),
+  });
+  await empty.locator(":scope > summary").click();
+  await empty.locator(".plan-progress summary").click();
+  await expect(empty.locator(".plan-progress")).toContainText(
+    "Log 2 sessions to see a chart.",
+  );
+});
