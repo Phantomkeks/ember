@@ -255,19 +255,23 @@ test("repository-path installation reloads offline and retains newly logged work
   await context.setOffline(false);
 });
 test("captures the phone and desktop previews", async ({ page }) => {
-  // Rewrites the tracked images in docs/, so it only runs via `npm run previews`.
-  test.skip(
-    !process.env.UPDATE_PREVIEWS,
-    "Run npm run previews to refresh docs/",
-  );
+  // The flow always runs so CI catches breakage; only `npm run previews`
+  // rewrites the tracked images in docs/.
+  const update = Boolean(process.env.UPDATE_PREVIEWS);
+  const shot = (name) =>
+    page.screenshot({
+      path: update ? `docs/${name}-preview.png` : undefined,
+      fullPage: true,
+    });
   await openApp(page);
-  await mkdir("docs", { recursive: true });
-  await page.screenshot({ path: "docs/phone-preview.png", fullPage: true });
+  if (update) await mkdir("docs", { recursive: true });
+  await shot("phone");
   await page.getByRole("button", { name: /Start Workout A/ }).click();
-  await page.screenshot({ path: "docs/workout-preview.png", fullPage: true });
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await shot("workout");
+  // The bottom navigation is hidden while logging; leave via Back.
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await page.setViewportSize({ width: 1366, height: 1000 });
-  await page.screenshot({ path: "docs/desktop-preview.png", fullPage: true });
+  await shot("desktop");
 });
 
 test("session tracking persists and resets when repeating", async ({
