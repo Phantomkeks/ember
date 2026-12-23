@@ -19,10 +19,10 @@ const FOODS = [
   [
     "Fridge & dairy",
     [
-      ["Low-fat quark (Magerquark)", "67", "12", "0.3"],
+      ["Low-fat quark", "67", "12", "0.3"],
       ["Skyr, plain", "65", "11", "0.2"],
       ["Cottage cheese, light", "65–75", "12–13", "1–2"],
-      ["Harzer / Handkäse", "125", "30", "0.5"],
+      ["Low-fat sour milk cheese", "125", "30", "0.5"],
       ["Greek yoghurt 0–0.2 %", "57", "10", "0.2"],
       ["Egg whites", "48", "11", "0.1"],
     ],
