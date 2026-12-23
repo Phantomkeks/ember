@@ -557,7 +557,7 @@ const sketches = {
     ["Hands behind hips", "Lift · hold"],
   ],
 };
-// Holiday variants reuse the matching drawings.
+// Short kettlebell variants reuse the matching drawings.
 Object.assign(sketches, {
   "Kettlebell goblet squat": sketches["Goblet squat"],
   "Push-up": sketches["Full push-up"],

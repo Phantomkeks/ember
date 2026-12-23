@@ -6,8 +6,8 @@ import {
   exerciseGuidance,
   supersetInfo,
   supersetLabel,
-  HOLIDAY,
-  newHolidayWorkout,
+  KETTLEBELL,
+  newKettlebellWorkout,
   localDate,
   validDate,
   newWorkout,
@@ -488,20 +488,20 @@ test("superset labels number pairs and disappear when a pair is split", () => {
   assert.equal(supersetInfo(draft, row, null), null);
 });
 
-test("the holiday workout is a custom 16 kg kettlebell session with its own notes", () => {
-  const draft = newHolidayWorkout();
+test("the short kettlebell workout is a custom 16 kg kettlebell session with its own notes", () => {
+  const draft = newKettlebellWorkout();
   assert.equal(draft.template, null);
-  assert.equal(draft.name, "Holiday workout");
+  assert.equal(draft.name, "Short Kettlebell Workout");
   assert.deepEqual(
     draft.exercises.map((item) => item.name),
-    HOLIDAY.exercises.map((item) => item.name),
+    KETTLEBELL.exercises.map((item) => item.name),
   );
   const planNames = new Set(
     Object.values(PLANS).flatMap((plan) => plan.exercises.map((e) => e.name)),
   );
   for (const [index, item] of draft.exercises.entries()) {
-    const source = HOLIDAY.exercises[index];
-    // Unique names keep holiday history and notes apart from Plan A and B.
+    const source = KETTLEBELL.exercises[index];
+    // Unique names keep kettlebell history and notes apart from Plan A and B.
     assert.ok(!planNames.has(item.name), item.name);
     assert.equal(item.sets.length, source.sets);
     assert.ok(item.sets.every((set) => set.weight === 0 || set.weight === 16));

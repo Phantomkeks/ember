@@ -343,14 +343,14 @@ test("long exercise names wrap and stay single-line values", async ({
   await expect(long).toHaveValue("Half-kneeling single-arm overhead press");
 });
 
-test("the holiday workout starts from a small link and saves as a custom workout", async ({
+test("the short kettlebell workout starts from its home button and saves as a custom workout", async ({
   page,
 }) => {
   await openApp(page);
-  await page.getByRole("button", { name: /Holiday workout/ }).click();
+  await page.getByRole("button", { name: /Short Kettlebell Workout/ }).click();
   await expect(
     page.getByRole("textbox", { name: "Workout name", exact: true }),
-  ).toHaveValue("Holiday workout");
+  ).toHaveValue("Short Kettlebell Workout");
   await expect(
     page.getByRole("textbox", { name: "Exercise 1 name" }),
   ).toHaveValue("Kettlebell goblet squat");

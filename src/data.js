@@ -368,10 +368,10 @@ export function supersetLabel(info) {
   return "SUPERSET " + info.group + " · " + info.position + " of 2";
 }
 
-// Travel option for a week with only the 16 kg kettlebell. It is saved as a custom
-// workout, so Plan A and B progression stays untouched.
-export const HOLIDAY = {
-  name: "Holiday workout",
+// Short option for travel, stressful days or little time: only the 16 kg kettlebell.
+// It is saved as a custom workout, so Plan A and B progression stays untouched.
+export const KETTLEBELL = {
+  name: "Short Kettlebell Workout",
   exercises: [
     exercise(
       "Kettlebell goblet squat",
@@ -451,10 +451,10 @@ export const HOLIDAY = {
   ],
 };
 
-export function newHolidayWorkout() {
+export function newKettlebellWorkout() {
   const draft = newWorkout(null);
-  draft.name = HOLIDAY.name;
-  draft.exercises = HOLIDAY.exercises.map((source) => {
+  draft.name = KETTLEBELL.name;
+  draft.exercises = KETTLEBELL.exercises.map((source) => {
     const item = newExercise(source);
     item.sets = Array.from({ length: source.sets }, () => ({
       id: uid(),
@@ -469,7 +469,7 @@ export function newHolidayWorkout() {
 
 export function exerciseGuidance(item, template = null) {
   const key = exerciseNameKey(item.name);
-  const source = [PLANS[template], ...Object.values(PLANS), HOLIDAY]
+  const source = [PLANS[template], ...Object.values(PLANS), KETTLEBELL]
     .filter(Boolean)
     .flatMap((plan) => plan.exercises)
     .find((exercise) => exerciseNameKey(exercise.name) === key);
