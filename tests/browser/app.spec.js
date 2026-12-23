@@ -480,3 +480,31 @@ test("the first superset exercise offers a switch, the second a rest", async ({
   );
   await expect(second.locator(".exercise-rest")).toHaveText("Rest 1:30");
 });
+
+test("plan page keeps nutrition rules collapsed with the 10:1 rule one tap away", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
+  const card = page.locator(".nutrition-card");
+  await expect(card.getByText("Daily basics")).toBeHidden();
+  await card.locator(":scope > summary").click();
+  await expect(
+    card.getByRole("heading", { name: "Daily basics" }),
+  ).toBeVisible();
+  await expect(card).toContainText("1.6–2.2 g per kg body weight");
+  const rule = card.locator(".nutrition-topic", {
+    hasText: "The 10:1 protein rule",
+  });
+  await expect(rule.getByText("Calories ÷ 10 ≤ protein.")).toBeHidden();
+  await rule.locator("summary").click();
+  await expect(rule.getByText("Calories ÷ 10 ≤ protein.")).toBeVisible();
+  await expect(rule.locator(".nutrition-table > div")).toHaveCount(
+    4 + 6 + 6 + 4 + 3,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

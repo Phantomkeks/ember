@@ -2531,3 +2531,75 @@ dialog p {
 .progress-chart .chart-next-set {
     fill: rgb(255 122 50 / .3);
 }
+
+/* Nutrition card on the Plan page: basics always visible, details one tap away. */
+.nutrition-list {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.nutrition-list li + li {
+    margin-top: 6px;
+}
+
+.nutrition-list strong {
+    color: #f3f1e9;
+    font-weight: 550;
+}
+
+.nutrition-topic {
+    border-top: 1px solid var(--border);
+    margin-top: 14px;
+}
+
+.nutrition-topic:first-of-type {
+    margin-top: 18px;
+}
+
+.nutrition-topic + .nutrition-topic {
+    margin-top: 0;
+}
+
+.nutrition-topic > summary {
+    cursor: pointer;
+    padding: 14px 0;
+    min-height: 44px;
+    font-size: 13px;
+    font-weight: 550;
+}
+
+.nutrition-topic > div {
+    padding-bottom: 14px;
+}
+
+.nutrition-topic p strong {
+    color: #f3f1e9;
+    font-weight: 550;
+}
+
+.nutrition-group {
+    margin: 20px 0 4px;
+}
+
+.nutrition-table > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 54px 54px 44px;
+    gap: 8px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: #bab8a7;
+    font-variant-numeric: tabular-nums;
+}
+
+.nutrition-table > div > :not(:first-child) {
+    text-align: right;
+}
+
+.nutrition-table strong {
+    font-weight: 500;
+    color: #f3f1e9;
+}
