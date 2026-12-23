@@ -16,6 +16,9 @@ import {
   sortedWorkouts,
   validateBackup,
   WORKOUT_LIMITS,
+  createBackup,
+  repeatWorkout,
+  suggestedRest,
 } from "../src/data.js";
 import { validateConfig, accountScope } from "../src/cloud.js";
 
@@ -508,4 +511,71 @@ test("the short kettlebell workout is a custom 16 kg kettlebell session with its
     assert.equal(exerciseGuidance(item), source.note);
     assert.ok(source.note.length > 80, item.name);
   }
+});
+
+test("suggestedRest prefers the draft value, then the plan, then 90 seconds", () => {
+  const planned = PLANS.A.exercises[0];
+  assert.equal(
+    suggestedRest({ name: planned.name, suggestedRest: 45 }, "A"),
+    45,
+  );
+  assert.equal(suggestedRest({ name: planned.name }, "A"), planned.rest);
+  assert.equal(suggestedRest({ name: "Custom lift" }, null), 90);
+});
+
+test("repeatWorkout keeps loads but clears results, notes and IDs", () => {
+  const original = newWorkout("A");
+  original.workout_date = "2020-01-01";
+  original.comment = "Felt strong";
+  original.session = { rounds: 2 };
+  original.created_at = original.updated_at = "2020-01-01T10:00:00.000Z";
+  const first = original.exercises[0];
+  Object.assign(first, { comment: "Deep", rir: 2, rest: 120 });
+  Object.assign(first.sets[0], { reps: 12, rightReps: 11, weight: 17.4 });
+
+  const copy = repeatWorkout(original);
+  assert.notEqual(copy.id, original.id);
+  assert.equal(copy.workout_date, localDate());
+  assert.equal(copy.comment, "");
+  assert.equal(copy.template, "A");
+  for (const key of ["session", "created_at", "updated_at"])
+    assert.equal(key in copy, false);
+  const repeated = copy.exercises[0];
+  assert.notEqual(repeated.id, first.id);
+  assert.deepEqual(
+    [repeated.comment, repeated.rir, repeated.rest],
+    ["", "", ""],
+  );
+  assert.notEqual(repeated.sets[0].id, first.sets[0].id);
+  assert.deepEqual(
+    [
+      repeated.sets[0].reps,
+      repeated.sets[0].rightReps,
+      repeated.sets[0].weight,
+    ],
+    ["", "", 17.4],
+  );
+  assert.equal(original.exercises[0].sets[0].reps, 12, "original is unchanged");
+});
+
+test("createBackup produces a backup that validateBackup accepts", () => {
+  const saved = (template, date) => {
+    const draft = { ...newWorkout(template), workout_date: date };
+    draft.exercises[0].sets[0].reps = 10;
+    return prepareWorkout(draft);
+  };
+  const older = saved("A", "2024-01-01");
+  const newer = saved("B", "2024-02-01");
+  const backup = createBackup([older, newer], new Date("2024-03-01T00:00:00Z"));
+  assert.equal(backup.format, "ember-workouts");
+  assert.equal(backup.version, 1);
+  assert.equal(backup.exported_at, "2024-03-01T00:00:00.000Z");
+  assert.deepEqual(
+    backup.workouts.map((item) => item.id),
+    [newer.id, older.id],
+  );
+  assert.deepEqual(
+    validateBackup(JSON.parse(JSON.stringify(backup))).map((item) => item.id),
+    [newer.id, older.id],
+  );
 });

@@ -1,6 +1,7 @@
 import { PLANS, CARDIO_GUIDANCE, exerciseGuidance } from "./data.js";
 import { MOVEMENT_SAFETY } from "./exercise-guidance.js";
 import { exerciseIllustration } from "./exercise-illustrations.js";
+import { escape, html } from "./html.js";
 const routines = {
   warmup: [
     ["Arm Circles & Horizontal Swings", "10 reps each"],
@@ -27,14 +28,6 @@ const routines = {
     ["Reverse Plank Hold"],
   ],
 };
-const escape = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 
 export function planNotes(item, template = null) {
   const guidance = exerciseGuidance(item, template);
@@ -47,76 +40,76 @@ function routineItem(name, prescription = "", template = null) {
   return `<li><div><strong>${escape(name)}</strong>${prescription ? `<small>${escape(prescription)}</small>` : ""}${planNotes({ name }, template)}</div></li>`;
 }
 
-export function routineSection(kind, workout, editing = false) {
+const TITLES = {
+  warmup: "Warm-Up",
+  cardio: "Cardio after workout",
+  cooldown: "Cooldown",
+};
+
+const routineList = (items, template) =>
+  `<ul class="routine-list">${items.map(([name, text]) => routineItem(name, text, template)).join("")}</ul>`;
+
+function cardioPlans() {
+  return `<div class="cardio-grid">${Object.entries(PLANS)
+    .map(
+      ([key, plan]) =>
+        `<div><h3>After Workout ${key}</h3><ol>${plan.cardio.map((name) => routineItem(name, "", key)).join("")}</ol></div>`,
+    )
+    .join("")}</div>`;
+}
+
+function cardioFields(session) {
+  return html`<div class="detail-fields">
+      <label>Rounds<input type="number" min="0" max="100" step="1" data-session="rounds" value="${escape(session.rounds)}" placeholder="Optional"></label>
+      <label>Effort (1–10)<input type="number" min="1" max="10" step="1" data-session="effort" value="${escape(session.effort)}" placeholder="Optional"></label>
+    </div>
+    <label>Cardio notes<textarea rows="2" maxlength="10000" data-session="notes" placeholder="Activity, substitutions, timing…">${escape(session.notes)}</textarea></label>`;
+}
+
+function cardioSummary(session) {
+  const rounds =
+    session.rounds !== "" && session.rounds != null
+      ? `${escape(session.rounds)} rounds`
+      : "No rounds recorded";
+  const effort = session.effort
+    ? ` · Effort: ${escape(session.effort)}/10`
+    : "";
+  const notes = session.notes
+    ? `<p class="preserve-lines">${escape(session.notes)}</p>`
+    : "";
+  return `<p>${rounds}${effort}</p>${notes}`;
+}
+
+function cardioBody(workout, editing) {
   const session = workout?.session || {};
-  const title = {
-    warmup: "Warm-Up",
-    cardio: "Cardio after workout",
-    cooldown: "Cooldown",
-  }[kind];
-  let body =
-    (routines[kind]
-      ? '<ul class="routine-list">' +
-        routines[kind]
-          .map(([name, text]) => routineItem(name, text, workout?.template))
-          .join("") +
-        "</ul>"
-      : "") ||
-    (PLANS[workout?.template]
-      ? '<ul class="routine-list">' +
-        PLANS[workout.template].cardio
-          .map((name) => routineItem(name, "", workout.template))
-          .join("") +
-        "</ul>"
-      : "<p>Record your chosen cardio activity below.</p>");
-  if (kind === "cardio") {
-    if (!workout) {
-      body =
-        '<div class="cardio-grid">' +
-        Object.entries(PLANS)
-          .map(
-            ([key, plan]) =>
-              "<div><h3>After Workout " +
-              key +
-              "</h3><ol>" +
-              plan.cardio.map((name) => routineItem(name, "", key)).join("") +
-              "</ol></div>",
-          )
-          .join("") +
-        "</div>";
-    }
-    body += CARDIO_GUIDANCE.map((text) => "<p>" + escape(text) + "</p>").join(
-      "",
-    );
-    if (editing)
-      body +=
-        '<div class="detail-fields"><label>Rounds<input type="number" min="0" max="100" step="1" data-session="rounds" value="' +
-        escape(session.rounds) +
-        '" placeholder="Optional"></label><label>Effort (1–10)<input type="number" min="1" max="10" step="1" data-session="effort" value="' +
-        escape(session.effort) +
-        '" placeholder="Optional"></label></div><label>Cardio notes<textarea rows="2" maxlength="10000" data-session="notes" placeholder="Activity, substitutions, timing…">' +
-        escape(session.notes) +
-        "</textarea></label>";
-    else if (workout)
-      body +=
-        "<p>" +
-        (session.rounds !== "" && session.rounds != null
-          ? escape(session.rounds) + " rounds"
-          : "No rounds recorded") +
-        (session.effort ? " · Effort: " + escape(session.effort) + "/10" : "") +
-        "</p>" +
-        (session.notes
-          ? '<p class="preserve-lines">' + escape(session.notes) + "</p>"
-          : "");
-  }
-  return (
-    '<details class="panel reference-card session-card"><summary>' +
-    title +
-    (editing && kind !== "cooldown"
-      ? ' <span class="optional">optional</span>'
-      : "") +
-    "</summary><div>" +
-    body +
-    "</div></details>"
+  const template = workout?.template;
+  const plans = !workout
+    ? cardioPlans()
+    : PLANS[template]
+      ? routineList(
+          PLANS[template].cardio.map((name) => [name, ""]),
+          template,
+        )
+      : "<p>Record your chosen cardio activity below.</p>";
+  const guidance = CARDIO_GUIDANCE.map((text) => `<p>${escape(text)}</p>`).join(
+    "",
   );
+  const record = editing
+    ? cardioFields(session)
+    : workout
+      ? cardioSummary(session)
+      : "";
+  return plans + guidance + record;
+}
+
+export function routineSection(kind, workout, editing = false) {
+  const body =
+    kind === "cardio"
+      ? cardioBody(workout, editing)
+      : routineList(routines[kind], workout?.template);
+  const optional =
+    editing && kind !== "cooldown"
+      ? ' <span class="optional">optional</span>'
+      : "";
+  return `<details class="panel reference-card session-card"><summary>${TITLES[kind]}${optional}</summary><div>${body}</div></details>`;
 }
