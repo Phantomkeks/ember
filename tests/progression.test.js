@@ -99,6 +99,47 @@ test("missing RIR makes the recommendation conditional and low RIR holds the loa
   assert.equal(analyzeProgression(workouts, target, "B").status, "hold");
 });
 
+test("reps clearly above the range allow an increase despite failure or missing RIR", () => {
+  const workouts = [
+    benchAt("2026-12-01", [12, 12, 12], 14.9, 1),
+    benchAt("2026-12-04", [15, 15, 12], 14.9, 0),
+  ];
+  const advice = analyzeProgression(workouts, target, "B");
+  assert.equal(advice.status, "increase");
+  assert.equal(advice.targetWeight, 17.4);
+  assert.match(advice.message, /well above the range/);
+  workouts[1].exercises[0].rir = "";
+  assert.equal(analyzeProgression(workouts, target, "B").status, "increase");
+  // Just above the range is not enough to override a set taken to failure.
+  workouts[1] = benchAt("2026-12-04", [13, 13, 12], 14.9, 0);
+  assert.equal(analyzeProgression(workouts, target, "B").status, "hold");
+});
+
+test("dead bug and reverse crunch name their harder variation", () => {
+  for (const [template, name] of [
+    ["A", "Dead bug"],
+    ["B", "Reverse crunch"],
+  ]) {
+    const plan = PLANS[template].exercises.find((item) => item.name === name);
+    const sessions = ["2026-12-01", "2026-12-04"].map((date) => {
+      const draft = newWorkout(template);
+      draft.workout_date = date;
+      draft.exercises = draft.exercises.filter((item) => item.name === name);
+      const bounds = repBounds(plan.range);
+      draft.exercises[0].rir = 2;
+      draft.exercises[0].sets.forEach((set) => {
+        set.reps = bounds.upper;
+        set.rightReps = bounds.upper;
+        set.weight = 0;
+      });
+      return prepareWorkout(draft);
+    });
+    const advice = analyzeProgression(sessions, plan, template);
+    assert.equal(advice.status, "variation");
+    assert.match(advice.steps.join(" "), /Variation: (Slow|Lower)/);
+  }
+});
+
 test("an edited rep range on a plan exercise becomes its progression target", () => {
   const workouts = [session("2026-12-01"), session("2026-12-04")].map(
     (workout) => {

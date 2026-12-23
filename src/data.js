@@ -161,7 +161,10 @@ export const PLANS = {
           90,
           "Bodyweight. Use sliders, towels on a smooth floor or socks. Log a single-leg version separately.",
         ),
-        exercise("Dead bug", 2, "6–10 / side", 0, 75, "Bodyweight.", true),
+        nextStep(
+          exercise("Dead bug", 2, "6–10 / side", 0, 75, "Bodyweight.", true),
+          "Slow each reach to 3 seconds with a 2-second hold at full extension. When that reaches 10 per side, hold a light dumbbell (2.4–4.9 kg) over your chest with both hands.",
+        ),
         75,
       ),
       ...superset(
@@ -277,7 +280,10 @@ export const PLANS = {
           90,
           "One weight, not a pair. Pull with your lats rather than bending your elbows.",
         ),
-        exercise("Reverse crunch", 2, "10–20", 0, 60, "Bodyweight."),
+        nextStep(
+          exercise("Reverse crunch", 2, "10–20", 0, 60, "Bodyweight."),
+          "Lower your legs over 3 seconds and pause before each rep. When that reaches 20, lie on the bench and hold its edge behind your head for a longer range (bench reverse crunch).",
+        ),
         75,
       ),
       ...superset(

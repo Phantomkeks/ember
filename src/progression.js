@@ -393,10 +393,28 @@ export function analyzeProgression(workouts, target, template, options = {}) {
         " in your latest session. Repeat this once before increasing resistance.",
     );
   const lastTwo = [latest, previous];
+  // Averaging 2+ reps per set above the range shows the load is too light, even when
+  // the last set went to failure or effort was not logged.
+  const overshoot = (entry) => {
+    const sets = workingSets(entry.exercise, planned);
+    const reps = sets.flatMap((set) =>
+      entry.exercise.unilateral
+        ? [Number(set.reps), Number(set.rightReps)]
+        : [Number(set.reps)],
+    );
+    return (
+      reps.reduce((sum, value) => sum + value, 0) / reps.length >=
+      bounds.upper + 2
+    );
+  };
+  const overshot = lastTwo.some(overshoot);
   if (
     lastTwo.some(
       // The plan trains at 1–3 RIR, so only a set taken to failure blocks an increase.
-      (entry) => filled(entry.exercise.rir) && Number(entry.exercise.rir) < 1,
+      (entry) =>
+        filled(entry.exercise.rir) &&
+        Number(entry.exercise.rir) < 1 &&
+        !overshoot(entry),
     )
   )
     return result(
@@ -404,7 +422,9 @@ export function analyzeProgression(workouts, target, template, options = {}) {
       "Keep this resistance",
       "You reached the upper rep target twice, but took the last set to failure (0 reps left) in at least one session. Repeat at this resistance until you have at least 1 rep left.",
     );
-  const missingEffort = lastTwo.some((entry) => !filled(entry.exercise.rir));
+  const missingEffort = lastTwo.some(
+    (entry) => !filled(entry.exercise.rir) && !overshoot(entry),
+  );
   if (isBand(target))
     return result(
       "band",
@@ -449,7 +469,9 @@ export function analyzeProgression(workouts, target, template, options = {}) {
       " kg in two consecutive sessions on different days. " +
       (missingEffort
         ? "Last-set effort is missing for one or both sessions. Increase only if you had at least 1 rep left with controlled technique in each session; otherwise, repeat this weight and record your last-set RIR."
-        : "You had at least 1 rep left on the last set in both."),
+        : overshot
+          ? "Your reps went well above the range, so this weight is too light for it."
+          : "You had at least 1 rep left on the last set in both."),
   );
 }
 
