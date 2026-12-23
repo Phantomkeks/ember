@@ -704,18 +704,26 @@ input[type='number'] {
     -moz-appearance: textfield;
 }
 
-/* Keep native date controls within their field, including on iOS. */
+/* Keep native date controls within their field, including on iOS. iOS Safari puts the
+   date at the top of a taller field, so the height is fixed and the date is centred with
+   line-height on both the field and its value (50px field minus the 1px borders). */
 input[type='date'] {
     display: block;
     max-width: 100%;
-    min-height: 50px;
+    height: 50px;
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 48px;
     -webkit-appearance: none;
     appearance: none;
 }
 
 input[type='date']::-webkit-date-and-time-value {
     min-width: 0;
-    text-align: left;
+    margin: 0;
+    height: 48px;
+    line-height: 48px;
+    text-align: center;
 }
 
 input::-webkit-inner-spin-button, input::-webkit-outer-spin-button {
