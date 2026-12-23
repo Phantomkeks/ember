@@ -1,4 +1,5 @@
 import { exerciseNameKey } from "./exercise-guidance.js";
+import { escape } from "./html.js";
 
 // Original vector sketches. All coordinates are local to a 124 × 112 panel.
 const line = (d, className = "") =>
@@ -570,14 +571,6 @@ const illustrations = new Map(
     sketch,
   ]),
 );
-const escape = (text) =>
-  String(text).replace(
-    /[&<>"']/g,
-    (char) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        char
-      ],
-  );
 
 export function exerciseIllustration(name, template = null) {
   let sketch = illustrations.get(exerciseNameKey(name));

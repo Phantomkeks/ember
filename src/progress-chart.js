@@ -1,6 +1,8 @@
 // Small inline-SVG progress charts for the Plan page. No chart library: the app renders
 // HTML strings, so these do too. Every chart has a text summary as its accessible name.
 
+import { escape } from "./html.js";
+
 const W = 320;
 const LEFT = 34;
 const NEXT = 30; // slot for the suggested next session; it has no date yet
@@ -9,18 +11,6 @@ const PLOT_END = W - RIGHT - NEXT;
 const SURFACE = "#1c1c19";
 const DAY = 86400000;
 
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (char) =>
-      ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-      })[char],
-  );
 const num = (value) => Number(Number(value).toFixed(2));
 const kg = (value) => (value > 0 ? num(value) + " kg" : "Bodyweight");
 const day = (date) => Date.parse(date + "T12:00:00Z") / DAY;
@@ -100,7 +90,7 @@ const gridLines = (s) => s.ticks.map((tick) => grid(s.y(tick), tick)).join("");
 
 const grid = (y, label) =>
   `<line class="chart-grid" x1="${LEFT}" x2="${W - RIGHT}" y1="${y}" y2="${y}"/>` +
-  `<text class="chart-tick" x="${LEFT - 6}" y="${y + 3}" text-anchor="end">${esc(label)}</text>`;
+  `<text class="chart-tick" x="${LEFT - 6}" y="${y + 3}" text-anchor="end">${escape(label)}</text>`;
 
 function targetLines(options, y) {
   const { bounds, planned } = options;
@@ -124,8 +114,8 @@ const rangeCeiling = (options) =>
 function xLabels(series, axis, options, y) {
   const short = (value) => options.dateText(value).replace(/,? \d{4}$/, "");
   return (
-    `<text class="chart-tick" x="${LEFT}" y="${y}">${esc(short(series[0].date))}</text>` +
-    `<text class="chart-tick" x="${PLOT_END - 4}" y="${y}" text-anchor="end">${esc(short(series.at(-1).date))}</text>` +
+    `<text class="chart-tick" x="${LEFT}" y="${y}">${escape(short(series[0].date))}</text>` +
+    `<text class="chart-tick" x="${PLOT_END - 4}" y="${y}" text-anchor="end">${escape(short(series.at(-1).date))}</text>` +
     (options.next
       ? `<text class="chart-tick" x="${axis.nextX}" y="${y}" text-anchor="middle">Next</text>`
       : "")
@@ -179,7 +169,7 @@ function legend(series, options) {
           ? '<rect class="chart-next-set" x="2" y="2" width="8" height="8" rx="1.5"/>'
           : '<circle class="chart-next" cx="6" cy="6" r="4"/>') +
         "</svg>" +
-        esc("Next: " + options.next.title) +
+        escape("Next: " + options.next.title) +
         "</span>",
     );
   return items.length
@@ -198,7 +188,7 @@ function summary(series, options) {
 }
 
 function frame(kind, label, height, body, series, options) {
-  return `<figure class="progress-chart"><figcaption class="micro-label">${esc(kind)}</figcaption><svg viewBox="0 0 ${W} ${height}" role="img" aria-label="${esc(label)}">${body}</svg>${legend(series, options)}</figure>`;
+  return `<figure class="progress-chart"><figcaption class="micro-label">${escape(kind)}</figcaption><svg viewBox="0 0 ${W} ${height}" role="img" aria-label="${escape(label)}">${body}</svg>${legend(series, options)}</figure>`;
 }
 
 // One thin bar per set, side by side, so 12 · 12 · 8 and 11 · 11 · 10 look different.

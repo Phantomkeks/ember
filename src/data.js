@@ -680,6 +680,54 @@ export function sortedWorkouts(workouts) {
   );
 }
 
+// The plan exercise a logged exercise came from, if any.
+export function planEntry(item, template) {
+  return PLANS[template]?.exercises.find((entry) => entry.name === item.name);
+}
+
+export function suggestedRest(item, template) {
+  return Number(item.suggestedRest) || planEntry(item, template)?.rest || 90;
+}
+
+// A copy of a saved workout to log again today: same exercises, sets and loads,
+// with fresh IDs and without the results and notes of the original session.
+export function repeatWorkout(workout) {
+  const {
+    session: _session,
+    created_at: _created,
+    updated_at: _updated,
+    ...copy
+  } = structuredClone(workout);
+  return {
+    ...copy,
+    id: uid(),
+    workout_date: localDate(),
+    comment: "",
+    exercises: copy.exercises.map((item) => ({
+      ...item,
+      id: uid(),
+      comment: "",
+      rir: "",
+      rest: "",
+      sets: item.sets.map((set) => ({
+        ...set,
+        id: uid(),
+        reps: "",
+        rightReps: "",
+      })),
+    })),
+  };
+}
+
+export function createBackup(workouts, exportedAt = new Date()) {
+  return {
+    format: "ember-workouts",
+    version: 1,
+    exported_at: exportedAt.toISOString(),
+    workouts: sortedWorkouts(workouts),
+  };
+}
+
 export function validateBackup(data) {
   if (
     !data ||

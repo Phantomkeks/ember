@@ -510,6 +510,19 @@ export function startingWeights(workouts, item, template) {
   });
 }
 
+// Fills a new draft's loads from history. Unnamed exercises have no history to use.
+export function applyStartingWeights(workouts, draft) {
+  for (const item of draft.exercises) {
+    if (!item.name.trim()) continue;
+    const weights = startingWeights(workouts, item, draft.template);
+    if (weights)
+      item.sets.forEach((set, index) => {
+        set.weight = weights[index];
+      });
+  }
+  return draft;
+}
+
 // One point per saved session, oldest first, for the Plan page progress chart. Weight is
 // the heaviest working set; reps are per working set and in total (the weaker side when
 // unilateral, so a chart never overstates the left/right pair). `top` marks a session
