@@ -548,10 +548,6 @@ h1 {
     margin-top: 9px;
 }
 
-
-
-
-
 .resume-banner {
     padding: 15px 17px;
     border: 1px solid #ff7a3260;
@@ -1647,7 +1643,6 @@ input[type='checkbox'] {
     font-weight: 500;
 }
 
-
 #toast {
     position: fixed;
     bottom: calc(104px + env(safe-area-inset-bottom));
@@ -2339,17 +2334,6 @@ dialog p {
     fill: var(--orange);
 }
 
-.progress-chart .chart-hit {
-    fill: transparent;
-    cursor: pointer;
-    outline: none;
-}
-
-.progress-chart .chart-hit:hover,
-.progress-chart .chart-hit:focus-visible {
-    fill: rgb(255 255 255 / .05);
-}
-
 .plan-progress {
     margin: 4px 0 16px;
 }
@@ -2411,3 +2395,78 @@ dialog p {
 .plan-progress .progress-charts {
     margin: 0 0 8px;
 }
+
+.chart-range {
+    width: fit-content;
+    margin-bottom: 12px;
+    padding: 3px;
+}
+
+.chart-range button {
+    min-height: 32px;
+    padding: 6px 14px;
+    font-size: 11px;
+}
+
+.progress-chart .chart-note {
+    fill: var(--muted);
+    font-size: 9px;
+}
+
+.progress-chart .chart-check {
+    fill: none;
+    stroke: #b3d69a;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.progress-chart .chart-next {
+    fill: var(--panel);
+    stroke: var(--orange);
+    stroke-width: 1.5;
+    stroke-dasharray: 2.5 2;
+}
+
+.progress-chart .chart-next-line {
+    fill: none;
+    stroke: var(--orange);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+    opacity: .7;
+}
+
+.progress-chart .chart-next-bar {
+    fill: rgb(255 122 50 / .08);
+    stroke: var(--orange);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+}
+
+.progress-chart .chart-divider {
+    stroke: var(--border);
+    stroke-width: 1;
+}
+
+.progress-chart .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.progress-chart .chart-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.progress-chart .chart-legend svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+}
+

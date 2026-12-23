@@ -486,54 +486,79 @@ export function startingWeights(workouts, item, template) {
 }
 
 // One point per saved session, oldest first, for the Plan page progress chart. Weight is
-// the heaviest working set; reps are the total across working sets (the weaker side when
-// unilateral, so a chart never overstates the left/right pair).
-export function progressSeries(workouts, target, template, limit = 12) {
+// the heaviest working set; reps are per working set and in total (the weaker side when
+// unilateral, so a chart never overstates the left/right pair). `top` marks a session
+// where every planned set reached the top of the rep range.
+export function progressSeries(workouts, target, template) {
   const planned = Number(
     target.plannedSets || (typeof target.sets === "number" ? target.sets : 0),
   );
+  const bounds = repBounds(target.range);
   return exerciseHistory(workouts, target, template)
     .map(({ workout, exercise }) => {
       const sets = workingSets(exercise, planned).filter((set) =>
         filled(set.reps),
       );
-      const weights = sets.map((set) =>
-        filled(set.weight) ? Number(set.weight) : 0,
+      if (!sets.length) return null;
+      const reps = sets.map((set) =>
+        exercise.unilateral && filled(set.rightReps)
+          ? Math.min(Number(set.reps), Number(set.rightReps))
+          : Number(set.reps),
       );
-      const reps = sets.reduce(
-        (sum, set) =>
-          sum +
-          (exercise.unilateral && filled(set.rightReps)
-            ? Math.min(Number(set.reps), Number(set.rightReps))
-            : Number(set.reps)),
-        0,
-      );
-      return sets.length
-        ? {
-            id: workout.id,
-            date: workout.workout_date,
-            weight: Math.max(...weights),
-            reps,
-          }
-        : null;
+      return {
+        id: workout.id,
+        date: workout.workout_date,
+        weight: Math.max(
+          ...sets.map((set) => (filled(set.weight) ? Number(set.weight) : 0)),
+        ),
+        sets: reps,
+        reps: reps.reduce((sum, value) => sum + value, 0),
+        top: Boolean(
+          bounds &&
+          planned > 0 &&
+          reps.length >= planned &&
+          reps.every((value) => value >= bounds.upper),
+        ),
+      };
     })
     .filter(Boolean)
-    .slice(0, limit)
     .reverse();
 }
 
-// Everything a progress chart needs for one planned exercise.
-export function exerciseProgress(workouts, item, template) {
+// What the progression advice suggests for the next session, as a chart point.
+function nextPoint(advice, latest) {
+  const { bounds, planned, status, targetWeight, title } = advice;
+  if (!latest || !bounds || !(planned > 0)) return null;
+  const top = bounds.upper * planned;
+  if (
+    targetWeight !== null &&
+    ["increase", "consider", "reduce", "stalled"].includes(status)
+  )
+    return { weight: targetWeight, reps: bounds.lower * planned, title };
+  if (status === "build" || status === "rebuilding")
+    return {
+      weight: latest.weight,
+      reps: Math.min(top, latest.reps + 1),
+      title,
+    };
+  if (status === "repeat") return { weight: latest.weight, reps: top, title };
+  return null;
+}
+
+// Everything a progress chart needs for one planned exercise. `limit` keeps the
+// most recent sessions; pass Infinity for the whole history.
+export function exerciseProgress(workouts, item, template, limit = 12) {
   const target = progressionTarget(item, template);
-  const series = progressSeries(workouts, target, template);
+  const all = progressSeries(workouts, target, template);
+  const advice = analyzeProgression(workouts, target, template);
   return {
-    series,
+    series: all.slice(-limit),
+    total: all.length,
     // Bands and bodyweight have no meaningful kg line, so their charts show reps only.
-    loaded: !isBand(target) && series.some((point) => point.weight > 0),
-    bounds: repBounds(target.range),
-    planned: Number(
-      target.plannedSets || (typeof target.sets === "number" ? target.sets : 0),
-    ),
+    loaded: !isBand(target) && all.some((point) => point.weight > 0),
+    bounds: advice.bounds,
+    planned: advice.planned,
+    next: nextPoint(advice, all.at(-1)),
   };
 }
 
