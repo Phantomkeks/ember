@@ -548,10 +548,6 @@ h1 {
     margin-top: 9px;
 }
 
-
-
-
-
 .resume-banner {
     padding: 15px 17px;
     border: 1px solid #ff7a3260;
@@ -720,6 +716,26 @@ input[type='date'] {
 input[type='date']::-webkit-date-and-time-value {
     min-width: 0;
     text-align: left;
+}
+
+/* iOS Safari only (-webkit-touch-callout exists nowhere else): it draws the date as a
+   block at the top of the field and ignores the padding around it. A fixed height with
+   flex centring puts it in the middle; line-height doesn't, because iOS aligns the date
+   on its text baseline and it ends up at the bottom. */
+@supports (-webkit-touch-callout: none) {
+    input[type='date'] {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 50px;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    input[type='date']::-webkit-date-and-time-value {
+        margin: 0;
+        text-align: center;
+    }
 }
 
 input::-webkit-inner-spin-button, input::-webkit-outer-spin-button {
@@ -1647,7 +1663,6 @@ input[type='checkbox'] {
     font-weight: 500;
 }
 
-
 #toast {
     position: fixed;
     bottom: calc(104px + env(safe-area-inset-bottom));
@@ -2306,4 +2321,213 @@ dialog p {
 
 .plan-exercise.superset-first {
     margin-top: 12px;
+}
+
+/* Progress charts on the Progression cards (two previews while we pick one). */
+.progress-charts {
+    display: grid;
+    gap: 14px;
+    margin-top: 12px;
+}
+
+.progress-chart {
+    margin: 0;
+}
+
+.progress-chart figcaption {
+    margin-bottom: 4px;
+}
+
+.progress-chart svg {
+    display: block;
+    width: 100%;
+    /* SVG text scales with the chart; cap the width so labels stay label-sized. */
+    max-width: 400px;
+    height: auto;
+    overflow: visible;
+}
+
+.progress-chart .chart-grid {
+    stroke: var(--border);
+    stroke-width: 1;
+}
+
+.progress-chart .chart-target {
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 4;
+    opacity: .7;
+}
+
+.progress-chart .chart-tick,
+.progress-chart .chart-axis-title {
+    fill: var(--muted);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.progress-chart .chart-value {
+    fill: #f3f1e9;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.progress-chart .chart-line {
+    fill: none;
+    stroke: var(--orange);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.progress-chart .chart-area {
+    fill: var(--orange);
+    opacity: .1;
+}
+
+.progress-chart .chart-dot,
+.progress-chart .chart-bar {
+    fill: var(--orange);
+}
+
+.plan-progress {
+    margin: 4px 0 16px;
+}
+
+/* Styled as a button so it doesn't disappear into the exercise notes above it. */
+.plan-progress > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgb(255 255 255 / .03);
+    color: #f3f1e9;
+    font-size: 13px;
+    font-weight: 550;
+    cursor: pointer;
+    list-style: none;
+}
+
+.plan-progress > summary::-webkit-details-marker {
+    display: none;
+}
+
+.plan-progress > summary:hover,
+.plan-progress > summary:focus-visible {
+    border-color: var(--orange);
+}
+
+.plan-progress > summary > .icon {
+    width: 18px;
+    height: 18px;
+    color: var(--orange);
+}
+
+.plan-progress-count {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.plan-progress > summary > .plan-progress-chevron {
+    color: var(--muted);
+    width: 16px;
+    height: 16px;
+    transition: transform .15s;
+}
+
+.plan-progress[open] > summary {
+    margin-bottom: 12px;
+}
+
+.plan-progress[open] > summary > .plan-progress-chevron {
+    transform: rotate(90deg);
+}
+
+.plan-progress .progress-charts {
+    margin: 0 0 8px;
+}
+
+.chart-range {
+    width: fit-content;
+    margin-bottom: 12px;
+    padding: 3px;
+}
+
+.chart-range button {
+    min-height: 32px;
+    padding: 6px 14px;
+    font-size: 11px;
+}
+
+.progress-chart .chart-note {
+    fill: var(--muted);
+    font-size: 9px;
+}
+
+.progress-chart .chart-check {
+    fill: none;
+    stroke: #b3d69a;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.progress-chart .chart-next {
+    fill: var(--panel);
+    stroke: var(--orange);
+    stroke-width: 1.5;
+    stroke-dasharray: 2.5 2;
+}
+
+.progress-chart .chart-next-line {
+    fill: none;
+    stroke: var(--orange);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+    opacity: .7;
+}
+
+.progress-chart .chart-next-bar {
+    fill: rgb(255 122 50 / .08);
+    stroke: var(--orange);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+}
+
+.progress-chart .chart-divider {
+    stroke: var(--border);
+    stroke-width: 1;
+}
+
+.progress-chart .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.progress-chart .chart-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.progress-chart .chart-legend svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+}
+
+
+/* Suggested next sets: a faint fill instead of a dashed outline, which gets noisy on thin bars. */
+.progress-chart .chart-next-set {
+    fill: rgb(255 122 50 / .3);
 }

@@ -488,6 +488,92 @@ export function startingWeights(workouts, item, template) {
   });
 }
 
+// One point per saved session, oldest first, for the Plan page progress chart. Weight is
+// the heaviest working set; reps are per working set and in total (the weaker side when
+// unilateral, so a chart never overstates the left/right pair). `top` marks a session
+// where every planned set reached the top of the rep range.
+export function progressSeries(workouts, target, template) {
+  const planned = Number(
+    target.plannedSets || (typeof target.sets === "number" ? target.sets : 0),
+  );
+  const bounds = repBounds(target.range);
+  return exerciseHistory(workouts, target, template)
+    .map(({ workout, exercise }) => {
+      const sets = workingSets(exercise, planned).filter((set) =>
+        filled(set.reps),
+      );
+      if (!sets.length) return null;
+      const reps = sets.map((set) =>
+        exercise.unilateral && filled(set.rightReps)
+          ? Math.min(Number(set.reps), Number(set.rightReps))
+          : Number(set.reps),
+      );
+      return {
+        id: workout.id,
+        date: workout.workout_date,
+        weight: Math.max(
+          ...sets.map((set) => (filled(set.weight) ? Number(set.weight) : 0)),
+        ),
+        sets: reps,
+        reps: reps.reduce((sum, value) => sum + value, 0),
+        top: Boolean(
+          bounds &&
+          planned > 0 &&
+          reps.length >= planned &&
+          reps.every((value) => value >= bounds.upper),
+        ),
+      };
+    })
+    .filter(Boolean)
+    .reverse();
+}
+
+// What the progression advice suggests for the next session, as a chart point.
+function nextPoint(advice, latest) {
+  const { bounds, planned, status, targetWeight, title } = advice;
+  if (!latest || !bounds || !(planned > 0)) return null;
+  const point = (weight, sets) => ({
+    weight,
+    sets,
+    reps: sets.reduce((sum, value) => sum + value, 0),
+    title,
+  });
+  const even = (reps) => Array.from({ length: planned }, () => reps);
+  if (
+    targetWeight !== null &&
+    ["increase", "consider", "reduce", "stalled"].includes(status)
+  )
+    return point(targetWeight, even(bounds.lower));
+  if (status === "build" || status === "rebuilding") {
+    // One more rep in total, on the set that is furthest behind.
+    const sets = Array.from({ length: planned }, (_, index) =>
+      Math.min(bounds.upper, latest.sets[index] ?? bounds.lower),
+    );
+    const weakest = sets.lastIndexOf(Math.min(...sets));
+    if (sets[weakest] < bounds.upper) sets[weakest] += 1;
+    return point(latest.weight, sets);
+  }
+  if (status === "repeat") return point(latest.weight, even(bounds.upper));
+  return null;
+}
+
+// Everything a progress chart needs for one planned exercise. `limit` keeps the
+// most recent sessions; pass Infinity for the whole history.
+export function exerciseProgress(workouts, item, template, limit = 12) {
+  const target = progressionTarget(item, template);
+  const all = progressSeries(workouts, target, template);
+  const advice = analyzeProgression(workouts, target, template);
+  return {
+    series: all.slice(-limit),
+    total: all.length,
+    // Bands and bodyweight have no meaningful kg line, so their charts show reps only.
+    loaded: !isBand(target) && all.some((point) => point.weight > 0),
+    bounds: advice.bounds,
+    planned: advice.planned,
+    next: nextPoint(advice, all.at(-1)),
+  };
+}
+
 export function progressionReport(workouts) {
   const entries = new Map();
   for (const workout of sortedWorkouts(workouts)) {
